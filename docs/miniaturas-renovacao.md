@@ -1,0 +1,112 @@
+# Renovação limitada de miniaturas
+
+## Situação
+
+Preparação local de 08/12/2026, desativada por padrão. Sem cron configurado,
+deploy, credencial real aberta ou alteração no banco remoto nesta etapa.
+O diagnóstico público confirmou que miniaturas antigas eram omitidas pelo prazo
+local de sete dias, mesmo com duas imagens YouTube ainda disponíveis na CDN.
+O vídeo recente mantinha miniatura válida. A ferramenta anterior de renovação
+atendia somente ao emulador; a entrada publicada não a executava.
+
+## Funcionamento preparado
+
+- `CLIPZONE_THUMBNAILS_ENABLED` precisa ser exatamente `true` no evento agendado.
+  Sem essa configuração, não existe renovação automática. Nenhuma rota HTTP nova.
+- Modo exclusivo: recusa sobreposição com jobs gerais, ranking ou piloto do ranking.
+  A nova rotina não usa IA, ranking, retenção de curtidas ou moderação automática.
+- Cada execução admitida lê até cinco candidatos, projetando apenas seis campos,
+  e verifica no máximo um vídeo com o adaptador oficial já existente. O cursor
+  avança somente até os registros processados; candidatos seguintes não se perdem.
+- Estado privado em `maintenanceState/thumbnails`: cursor, bloqueio de execução,
+  próxima janela, contador diário, espera do TikTok e até 30 esperas por vídeo.
+  Não contém chaves, imagens, corpos de resposta ou URLs assinadas.
+- Intervalo mínimo de 15 minutos e teto de 96 execuções admitidas por dia UTC.
+  Bloqueio de execução de dois minutos, transporte agregado de 60 segundos e
+  orçamento de 24 chamadas externas, com reserva para rollback.
+- URLs normais são elegíveis a renovação nas últimas 24 horas dos sete dias.
+  Para prazos menores, antecipa-se um quarto da duração, evitando revalidar
+  imediatamente uma URL assinada curta que acabou de ser obtida.
+- Validações de URL, domínio, identidade e metadados oficiais continuam iguais.
+  Uma imagem nova só entra se a fonte confirmar existência e fornecer URL válida.
+  Não existe download/proxy de imagens nem extração de frames.
+- A transação relê o vídeo e impede sobrescrever remoção, mudança de identidade,
+  jogo ou miniatura concorrente. Sucesso grava miniatura e cursor atomicamente;
+  `getMany` reutiliza a leitura conjunta já suportada pelo armazenamento.
+- Título, canal, datas de publicação, jogo, comentários, curtidas e status não são
+  recalculados nem alterados. Apenas o campo opcional `thumbnail` e o estado
+  operacional dedicado podem ser gravados.
+- Falha preserva imagem ainda válida. Metadados já vencidos podem ser descartados,
+  mantendo o fallback capa do jogo → Clipper. A espera por vídeo é de seis horas.
+  HTTP 429 do TikTok bloqueia novas consultas de manutenção dessa fonte por pelo
+  menos uma hora; `Retry-After` maior é respeitado entre execuções/isolates.
+- Falhas de transporte ou quota encerram a execução; não existe loop de repetição.
+  O teto global continua aplicável. As esperas por vídeo têm memória limitada;
+  acima de 30 falhas distintas, as mais antigas podem ser substituídas.
+
+## Consumo e limites
+
+Para eventual cron de 15 minutos, sem conflitos/retentativas, estimativa máxima
+normal de até cerca de 768 leituras de documentos e 288 gravações por dia
+(96 execuções × até 8 leituras/3 gravações). Queries vazias também podem ter
+cobrança mínima de leitura. O valor não é medição de faturamento: retentativas de
+transação e entregas duplicadas podem acrescentar leituras, ainda limitadas pelo
+orçamento de transporte de cada execução. O scan antigo de 30 itens, usado por
+outras ferramentas, permanece inalterado.
+
+Até 96 verificações de vídeos/dia. YouTube/TikTok normalmente usam uma consulta
+por verificação; Twitch pode exigir também autenticação da aplicação. Uma
+verificação não equivale necessariamente a uma chamada externa. Falhas e respostas
+sem thumbnail continuam possíveis: não se garante imagem para todo vídeo.
+
+Nenhum plano ou serviço pago foi acrescentado. A margem real de Spark/Workers e
+das APIs precisa ser reconferida antes de uma ativação. Um único candidato por
+janela significa recuperação gradual: 15 imagens vencidas podem exigir cerca de
+3h45, além de indisponibilidades da fonte e registros ignorados no percurso.
+Com maior acervo, a volta completa do cursor demora mais. URLs assinadas muito
+curtas podem vencer antes da próxima passagem; fallback continua necessário.
+
+## Validação e próximo passo
+
+Testes em `tests/thumbnail-maintenance.test.mjs` cobrem expiração, renovação
+antecipada, URL assinada inválida, falhas/429, concorrência, lease, cursor, limites,
+ordem de propriedades Firestore, protocolo REST e separação dos outros jobs.
+Os testes não acessam dados reais: usam chaves e respostas sintéticas.
+
+O laboratório workerd mede médias de CPU do processo local, incluindo overhead do
+runtime, em rodadas com aplicação nova ou reaproveitada. Isso não certifica CPU
+cobrada, percentis nem inicialização de um isolate novo no edge. A Cloudflare
+documenta 10 ms por cron no Workers Free; será necessário piloto remoto autorizado
+com coleta de CPU, erros `exceededCpu`/1102 e estratégia de desligamento antes de
+considerar a renovação automática validada em produção.
+
+Antes do piloto: conferir planos, margem, versão de rollback, artefato congelado,
+credenciais existentes e ausência de cron/jobs/ranking inesperados. Apresentar
+limites e obter autorização específica. Nenhuma ativação decorre deste documento.
+Desligamento proposto: retirar o cron e desativar somente a flag dedicada, sem
+excluir vídeos ou seus dados. Ambos são mudanças remotas separadamente autorizadas.
+
+Referências: [política original](etapa-7-5-7-a.md),
+[limites Workers](https://developers.cloudflare.com/workers/platform/limits/),
+[expiração de capas TikTok](https://developers.tiktok.com/docs/en/display-api-get-started).
+
+## Medições locais da preparação
+
+Médias por rodada de 30 execuções em workerd local, páginas de cinco candidatos.
+Aplicação nova inclui criação do signer/RSA; não é um isolate novo no edge.
+Não são percentis nem CPU faturada.
+
+| Caminho | Aplicação nova (ms) | Reaproveitada (ms) |
+| --- | ---: | ---: |
+| YouTube | 8.85–10.42 | 5.73–8.85 |
+| Twitch | 8.33–9.90 | 5.21–5.73 |
+| TikTok429 | 7.81–8.33 | 4.69–5.73 |
+| fresh | 6.77–8.85 | 4.69–5.73 |
+| expiredFailure | 9.90–12.50 | 7.29–8.33 |
+
+Algumas rodadas ultrapassaram 10 ms. Há redução comprovada de chamadas REST,
+mas não existe margem de CPU garantida para Workers Free. A correção posterior de
+retry transacional foi coberta por regressão REST. Uma coleta real no pacote final
+continua obrigatória antes de aprovar ativação contínua; os ensaios locais não a
+substituem. Nenhum erro 1102 real foi consultado ou descartado nesta preparação.
+

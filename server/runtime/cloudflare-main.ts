@@ -12,6 +12,7 @@ interface Environment {
  TWITCH_CLIENT_ID:string;TWITCH_CLIENT_SECRET:string;YOUTUBE_API_KEY:string
  CLIPZONE_TRANSLATION_ENABLED?:string
  CLOUDFLARE_ACCOUNT_ID?:string;CLOUDFLARE_AI_TOKEN?:string
+ CLIPZONE_THUMBNAILS_ENABLED?:string
  CLIPZONE_JOBS_ENABLED?:string
  CLIPZONE_RANKING_ENABLED?:string
  CLIPZONE_RANKING_RETENTION_ENABLED?:string
@@ -54,6 +55,12 @@ export default {
  },
  async scheduled(_event:unknown,env:Environment){
   const allJobs=env.CLIPZONE_JOBS_ENABLED==='true'
+  if(env.CLIPZONE_THUMBNAILS_ENABLED==='true'){
+   // The dedicated thumbnail mode must never start the retired ranking or broad jobs.
+   if(allJobs||env.CLIPZONE_RANKING_ENABLED==='true'||env.CLIPZONE_RANKING_PILOT!==undefined)return {status:'disabled',reason:'conflicting-maintenance-mode'}
+   try{const result=await application(env).thumbnailMaintenance();console.info('clipzone-thumbnails',JSON.stringify(result));return result}
+   catch{return {task:'thumbnails',status:'deferred',reason:'configuration-unavailable'}}
+  }
   if(!allJobs&&env.CLIPZONE_RANKING_ENABLED!=='true')return {status:'disabled'}
   if(env.CLIPZONE_RANKING_PILOT!==undefined&&(allJobs||env.CLIPZONE_RANKING_RETENTION_ENABLED!=='true'))return {status:'disabled'}
   try{const result=await application(env).maintenance(allJobs?undefined:env.CLIPZONE_RANKING_RETENTION_ENABLED==='true'?'ranking-with-retention':'ranking-only',env.CLIPZONE_RANKING_PILOT!==undefined?{configuration:env.CLIPZONE_RANKING_PILOT,event:_event}:undefined);console.info('clipzone-maintenance',JSON.stringify(result));return result}catch{console.warn('clipzone-maintenance: configuration-unavailable');return {status:'deferred',reason:'configuration-unavailable'}}

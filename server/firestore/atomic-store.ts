@@ -49,6 +49,7 @@ export interface AtomicStore {
   get?: (path: string) => Promise<RecordData | null>
   publicPage?: (query: PublicPageQuery) => Promise<Array<{id:string;data:RecordData}>>
   searchShorts?: (query:SearchShortsQuery)=>Promise<Array<{id:string;data:RecordData}>>
+  scanThumbnailCandidates?: (after?:string)=>Promise<Array<{id:string;data:RecordData}>>
   scanShorts?: (after?:string)=>Promise<Array<{id:string;data:RecordData}>>
   query?: (query: StoreQuery) => Promise<Array<{ id: string; data: RecordData }>>
   transact<T>(work: (transaction: AtomicTransaction) => Promise<T>): Promise<T>

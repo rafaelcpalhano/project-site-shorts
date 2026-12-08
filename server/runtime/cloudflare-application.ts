@@ -1,3 +1,4 @@
+import {runThumbnailMaintenance} from '../videos/thumbnail-maintenance.ts'
 import {claimRankingPilotStep} from '../ranking/pilot.ts'
 import type {RankingPilotInput} from '../ranking/pilot.ts'
 import {createDescriptionTranslator} from '../games/translate-description.ts'
@@ -61,7 +62,17 @@ export function createCloudflareApplication(config:CloudflareApplicationConfigur
     })
    },
   })
-  return Object.assign(entry,{maintenance:async(mode?:'ranking-only'|'ranking-with-retention',pilot?:RankingPilotInput)=>{
+  return Object.assign(entry,{thumbnailMaintenance:async()=>{
+   const signal=AbortSignal.timeout(60000)
+   const transport=createWorkerFetch(ports.fetcher)
+   const budget=createOutboundBudget({maximum:24,cleanupReserve:1,fetcher:(input,init)=>transport(input,{...init,signal:AbortSignal.any([signal,...(init?.signal?[init.signal]:[])])})})
+   const store=createRestStore({projectId:configSnapshot.projectId,accessToken:credentials(budget.fetch),fetcher:budget.fetch,cleanupFetcher:budget.cleanupFetch,lazyTransactions:true})
+   const catalog=createIgdbCatalog({clientId:configSnapshot.twitchClientId,clientSecret:configSnapshot.twitchClientSecret},budget.fetch)
+   const twitch=createTwitchClipVerifier({clientId:configSnapshot.twitchClientId,accessToken:catalog.accessToken,fetcher:budget.fetch})
+   const verify=createConfiguredVideoVerifier({twitch,youtubeApiKey:configSnapshot.youtubeApiKey,fetcher:budget.fetch,tiktokBackoff})
+   try{return {...await runThumbnailMaintenance({store,verify,now:ports.now}),outbound:budget.usage().dispatched}}
+   catch{return {task:'thumbnails',status:'deferred',reason:'service-unavailable',outbound:budget.usage().dispatched}}
+  },maintenance:async(mode?:'ranking-only'|'ranking-with-retention',pilot?:RankingPilotInput)=>{
    const budget=createOutboundBudget({maximum:48,cleanupReserve:1,fetcher:createWorkerFetch(ports.fetcher)})
    const store=createRestStore({projectId:configSnapshot.projectId,accessToken:credentials(budget.fetch),fetcher:budget.fetch,cleanupFetcher:budget.cleanupFetch,lazyTransactions:true})
    try{

@@ -193,6 +193,12 @@ export function createRestStore(options: Options): AtomicStore {
         ...(after?{startAt:{before:false,values:[{referenceValue:name('games/'+after)}]}}:{})}})
       return (Array.isArray(result)?result:[result]).filter(item=>item.document).map(item=>decodeDocument(item.document))
     },
+    async scanThumbnailCandidates(after) {
+      if(after!==undefined&&!/^[\w-]{1,128}$/.test(after))throw new Error('Cursor inválido')
+      const result=await request('runQuery',{structuredQuery:{from:[{collectionId:'shorts'}],select:{fields:['normalizedUrl','platform','platformVideoId','gameId','moderationStatus','thumbnail'].map(fieldPath=>({fieldPath}))},orderBy:[{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit:5,
+        ...(after?{startAt:{before:false,values:[{referenceValue:name('shorts/'+after)}]}}:{})}})
+      return (Array.isArray(result)?result:[result]).filter(item=>item.document).map(item=>decodeDocument(item.document))
+    },
     async scanShorts(after) {
       if(after!==undefined&&!/^[\w-]{1,128}$/.test(after))throw new Error('Cursor inválido')
       const result=await request('runQuery',{structuredQuery:{from:[{collectionId:'shorts'}],orderBy:[{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit:30,
