@@ -1,3 +1,4 @@
+import {thumbnailPilotOpen} from '../videos/thumbnail-pilot.ts'
 import {workerApiHeaders} from './worker-api-headers.ts'
 import {createCloudflareApplication} from './cloudflare-application.ts'
 import type {CloudflareApplicationConfiguration} from './cloudflare-application.ts'
@@ -13,6 +14,7 @@ interface Environment {
  CLIPZONE_TRANSLATION_ENABLED?:string
  CLOUDFLARE_ACCOUNT_ID?:string;CLOUDFLARE_AI_TOKEN?:string
  CLIPZONE_THUMBNAILS_ENABLED?:string
+ CLIPZONE_THUMBNAILS_PILOT?:string
  CLIPZONE_JOBS_ENABLED?:string
  CLIPZONE_RANKING_ENABLED?:string
  CLIPZONE_RANKING_RETENTION_ENABLED?:string
@@ -55,9 +57,14 @@ export default {
  },
  async scheduled(_event:unknown,env:Environment){
   const allJobs=env.CLIPZONE_JOBS_ENABLED==='true'
+  if(env.CLIPZONE_THUMBNAILS_PILOT!==undefined&&env.CLIPZONE_THUMBNAILS_ENABLED!=='true')return {status:'disabled',reason:'thumbnail-pilot-not-enabled'}
   if(env.CLIPZONE_THUMBNAILS_ENABLED==='true'){
    // The dedicated thumbnail mode must never start the retired ranking or broad jobs.
    if(allJobs||env.CLIPZONE_RANKING_ENABLED==='true'||env.CLIPZONE_RANKING_PILOT!==undefined)return {status:'disabled',reason:'conflicting-maintenance-mode'}
+   if(env.CLIPZONE_THUMBNAILS_PILOT!==undefined){
+    try{if(!thumbnailPilotOpen(env.CLIPZONE_THUMBNAILS_PILOT,_event,Date.now()))return {task:'thumbnails',status:'disabled',reason:'pilot-outside-window'}}
+    catch{return {task:'thumbnails',status:'disabled',reason:'invalid-pilot'}}
+   }
    try{const result=await application(env).thumbnailMaintenance();console.info('clipzone-thumbnails',JSON.stringify(result));return result}
    catch{return {task:'thumbnails',status:'deferred',reason:'configuration-unavailable'}}
   }

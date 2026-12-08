@@ -110,3 +110,36 @@ retry transacional foi coberta por regressão REST. Uma coleta real no pacote fi
 continua obrigatória antes de aprovar ativação contínua; os ensaios locais não a
 substituem. Nenhum erro 1102 real foi consultado ou descartado nesta preparação.
 
+
+## Piloto remoto preparado (ainda não executado)
+
+A preparação do piloto limita a janela de início a dez minutos e exige
+`maximumStarts: 1`. O cron temporário proposto é por minuto para colher o primeiro
+evento, mas o bloqueio durável de quinze minutos permite somente uma execução
+admitida nessa janela. Duplicatas, reinícios e virada do dia não reiniciam esse
+intervalo. Eventos fora da janela, atrasados mais de90segundos, inválidos ou com
+horário futuro são rejeitados antes de construir a aplicação ou acessar o banco.
+A flag isolada do piloto não habilita jobs gerais nem ranking.
+
+Uma execução poderá renovar no máximo uma miniatura de vídeo publicado, descartar
+somente metadados de imagem já vencidos se a fonte falhar e gravar o controle
+operacional dedicado. A coleta guardará apenas métricas/status permitidos de
+eventos cron, sem corpos, cabeçalhos, tokens, URLs assinadas ou dados de visitantes.
+CPU ausente, acima do limite acordado, erro1102/exceededCpu, exceção ou estado
+inconclusivo não serão tratados como aprovação. Não haverá nova tentativa da
+mesma janela. Aprovar esse piloto não aprova ativação contínua.
+
+Após a primeira observação, a proposta é remover o cron e restaurar a versão
+anterior desligada. Mesmo que a limpeza seja interrompida, a expiração da janela
+impede novos acessos de manutenção ao banco e provedores. A chamada já iniciada
+continua sujeita ao orçamento e ao prazo de transporte da rotina. Foram preparados
+um pacote de recuperação verificado e configurações em dry-run; a disponibilidade
+da versão remota para rollback deve ser reconferida na execução.
+
+A comparação para preservar a interface deve usar os hashes publicados, pois
+nomes de bundles de builds locais podem diferir dos que estão em produção. O
+pacote do piloto preserva os44arquivos do último deploy conhecido;43arquivos
+publicamente acessíveis foram conferidos por SHA256 sem chamadas às APIs.
+Versão ativa, referências dos segredos, cron vazio, planos e margem das quotas
+continuam sujeitos à conferência autenticada e à aprovação específica antes de
+qualquer operação remota. Nenhum comando de ativação foi executado nesta etapa.
