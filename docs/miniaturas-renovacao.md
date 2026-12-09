@@ -129,17 +129,25 @@ CPU ausente, acima do limite acordado, erro1102/exceededCpu, exceção ou estado
 inconclusivo não serão tratados como aprovação. Não haverá nova tentativa da
 mesma janela. Aprovar esse piloto não aprova ativação contínua.
 
-Após a primeira observação, a proposta é remover o cron e restaurar a versão
-anterior desligada. Mesmo que a limpeza seja interrompida, a expiração da janela
+Após a primeira observação, a proposta é remover o cron e restaurar o pacote
+corrigido de recuperação, com a manutenção desligada. Ele preserva as correções
+de dependências e os assets reconstruídos; não deve restaurar os arquivos antigos
+que antecedem a revisão de segurança. Mesmo que a limpeza seja interrompida, a
+expiração da janela
 impede novos acessos de manutenção ao banco e provedores. A chamada já iniciada
 continua sujeita ao orçamento e ao prazo de transporte da rotina. Foram preparados
-um pacote de recuperação verificado e configurações em dry-run; a disponibilidade
-da versão remota para rollback deve ser reconferida na execução.
+um pacote de recuperação verificado e configurações em dry-run; os hashes e a
+configuração desse pacote devem ser reconferidos na execução.
 
-A comparação para preservar a interface deve usar os hashes publicados, pois
-nomes de bundles de builds locais podem diferir dos que estão em produção. O
-pacote do piloto preserva os44arquivos do último deploy conhecido;43arquivos
-publicamente acessíveis foram conferidos por SHA256 sem chamadas às APIs.
+O pacote revisado contém44assets reconstruídos com React Router7.18.7, conferidos
+por SHA256 contra o build local. Trinta coincidem com o pacote publicado usado
+como referência; os demais são novos ou alterados. Não reutilizar os bundles
+antigos para preservar nomes, pois isso descartaria a correção de segurança.
+O bundle da API permanece idêntico ao candidato anterior do piloto, e o pacote
+de recuperação usa esse mesmo bundle com a manutenção desligada. As provas locais
+do artefato congelado passaram para manutenção desligada, recuperação, janela
+expirada e execução simulada única, inclusive entrega duplicada, além dos dois
+dry-runs. Essas provas não certificam a CPU no edge nem substituem o teste real.
 Versão ativa, referências dos segredos, cron vazio, planos e margem das quotas
 continuam sujeitos à conferência autenticada e à aprovação específica antes de
 qualquer operação remota. Nenhum comando de ativação foi executado nesta etapa.
