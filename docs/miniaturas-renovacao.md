@@ -171,7 +171,7 @@ de CPU antes de propor outro teste remoto. As demais miniaturas não foram
 renovadas em lote por esse piloto.
 
 
-## JWT direto para miniaturas: opção local, desligada por padrão
+## JWT direto para miniaturas: opção desligada por padrão
 
 A opção `CLIPZONE_THUMBNAILS_AUTH=jwt` seleciona uma credencial RS256 com público
 fixo `https://firestore.googleapis.com/` somente para a rotina de miniaturas.
@@ -192,6 +192,19 @@ com chave sintética, e aplicação nova não significa isolate frio no edge.
 A aceitação pelo Google real foi confirmada em09/12/2026: uma única leitura
 mascarada do campo `version` do controle de manutenção retornou HTTP200, sem troca
 OAuth, gravações ou exibição de credenciais. Isso valida a autenticação com a
-conta de serviço existente; não mede a CPU do Worker. A meta de 10 ms continua
-pendente de piloto especificamente autorizado. Não houve deploy ou ativação
-dessa opção.
+conta de serviço existente; não mede a CPU do Worker.
+
+No piloto único autorizado de 09/12/2026, a opção JWT renovou uma miniatura,
+examinando cinco candidatos e usando seis chamadas externas. A telemetria
+registrou 28 ms de CPU e 3.238 ms de duração total, com `outcome: ok`, nenhuma
+exceção e nenhum `exceededCpu` nesse evento. O resultado funcional passou,
+mas a meta preventiva de 10 ms não foi atingida. A redução de uma chamada não
+se traduziu em redução de CPU nessa amostra; comparar dois eventos isolados
+não permite atribuir a diferença ao JWT, a inicialização a frio ou a uma
+regressão recorrente.
+
+O teste foi encerrado sem repetição. O cron foi removido e a recuperação
+corrigida foi confirmada em 100% do tráfego, com manutenção desligada, opções
+JWT/piloto ausentes, nove referências de segredos preservadas e os mesmos
+44 assets. A renovação contínua permanece não aprovada. Outros provedores,
+falhas e inicializações a frio não foram certificados por essa única amostra.
