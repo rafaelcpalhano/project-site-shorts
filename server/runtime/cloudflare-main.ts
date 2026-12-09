@@ -14,6 +14,7 @@ interface Environment {
  CLIPZONE_TRANSLATION_ENABLED?:string
  CLOUDFLARE_ACCOUNT_ID?:string;CLOUDFLARE_AI_TOKEN?:string
  CLIPZONE_THUMBNAILS_ENABLED?:string
+ CLIPZONE_THUMBNAILS_AUTH?:string
  CLIPZONE_THUMBNAILS_PILOT?:string
  CLIPZONE_JOBS_ENABLED?:string
  CLIPZONE_RANKING_ENABLED?:string
@@ -31,6 +32,7 @@ function application(env:Environment){
   serviceEmail:env.FIREBASE_SERVICE_EMAIL,servicePrivateKey:env.FIREBASE_SERVICE_PRIVATE_KEY,visitorSecret:env.CLIPZONE_VISITOR_SECRET,networkSecret:env.CLIPZONE_NETWORK_SECRET,
   authApiKey:env.FIREBASE_AUTH_API_KEY,authAppId:env.FIREBASE_AUTH_APP_ID,adminUids:env.CLIPZONE_ADMIN_UIDS.split(',').map(value=>value.trim()).filter(Boolean),
   twitchClientId:env.TWITCH_CLIENT_ID,twitchClientSecret:env.TWITCH_CLIENT_SECRET,youtubeApiKey:env.YOUTUBE_API_KEY,
+  ...(env.CLIPZONE_THUMBNAILS_AUTH==='jwt'?{thumbnailAuth:'jwt' as const}:{}),
   ...(env.CLIPZONE_TRANSLATION_ENABLED==='true'?{translation:{accountId:env.CLOUDFLARE_ACCOUNT_ID??'',token:env.CLOUDFLARE_AI_TOKEN??''}}:{})}
  // Private memory only. Compare bindings to invalidate caches on secret rotation,
  // including when a local host reuses and mutates the same env object.
@@ -59,6 +61,7 @@ export default {
   const allJobs=env.CLIPZONE_JOBS_ENABLED==='true'
   if(env.CLIPZONE_THUMBNAILS_PILOT!==undefined&&env.CLIPZONE_THUMBNAILS_ENABLED!=='true')return {status:'disabled',reason:'thumbnail-pilot-not-enabled'}
   if(env.CLIPZONE_THUMBNAILS_ENABLED==='true'){
+   if(env.CLIPZONE_THUMBNAILS_AUTH!==undefined&&!['oauth','jwt'].includes(env.CLIPZONE_THUMBNAILS_AUTH))return {task:'thumbnails',status:'disabled',reason:'invalid-thumbnail-auth-mode'}
    // The dedicated thumbnail mode must never start the retired ranking or broad jobs.
    if(allJobs||env.CLIPZONE_RANKING_ENABLED==='true'||env.CLIPZONE_RANKING_PILOT!==undefined)return {status:'disabled',reason:'conflicting-maintenance-mode'}
    if(env.CLIPZONE_THUMBNAILS_PILOT!==undefined){

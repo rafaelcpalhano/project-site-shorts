@@ -11,6 +11,7 @@ import {createWorkerFetch} from './worker-fetch.ts'
 import {createOutboundBudget} from './outbound-budget.ts'
 import {createServiceKeySigner} from '../auth/service-key.ts'
 import {createServiceTokenProvider} from '../auth/service-token.ts'
+import {createFirestoreJwtProvider} from '../auth/firestore-jwt.ts'
 import {createAdminAuthorizer} from '../auth/firebase-admin.ts'
 import {createRestStore} from '../firestore/rest-store.ts'
 import {createPublicApi} from '../http/public-api.ts'
@@ -27,6 +28,7 @@ export interface CloudflareApplicationConfiguration {
  authApiKey:string;authAppId:string;adminUids:string[]
  twitchClientId:string;twitchClientSecret:string;youtubeApiKey:string
  translation?:{accountId:string;token:string}
+ thumbnailAuth?:'jwt'
 }
 /** Opt-in server composition. No bindings, default target, environment loading or deployment. */
 export function createCloudflareApplication(config:CloudflareApplicationConfiguration,ports:{assets:(request:Request)=>Promise<Response>;fetcher:typeof fetch;now:()=>Date;observeTikTok?:(event:TikTokDiagnostic)=>void}){
@@ -36,11 +38,14 @@ export function createCloudflareApplication(config:CloudflareApplicationConfigur
    config.projectId!=='clipzone-db02a'||config.authProjectId!==config.projectId||!/^1:818748049569:web:[a-f0-9]+$/.test(config.authAppId)||
    !/^[a-f0-9]{64}$/i.test(config.visitorSecret)||!/^[a-f0-9]{64}$/i.test(config.networkSecret)||config.visitorSecret.toLowerCase()===config.networkSecret.toLowerCase()||
    !config.authApiKey||!config.youtubeApiKey||!config.twitchClientId||!config.twitchClientSecret||!config.adminUids.length||config.adminUids.some(uid=>!uid||uid.length>128||/\s/.test(uid))||
+   config.thumbnailAuth!==undefined&&config.thumbnailAuth!=='jwt'||
    typeof ports.fetcher!=='function'||typeof ports.assets!=='function'||typeof ports.now!=='function')throw Error('invalid')
   const configSnapshot={...config,adminUids:[...config.adminUids],...(config.translation?{translation:{...config.translation}}:{})}
   // Optional, explicitly configured only. Constructor validation performs no I/O.
   if(configSnapshot.translation)createDescriptionTranslator(configSnapshot.translation,ports.fetcher)
-  const credentials=createServiceTokenProvider({projectId:configSnapshot.projectId,clientEmail:configSnapshot.serviceEmail,sign:createServiceKeySigner(configSnapshot.servicePrivateKey),now:ports.now})
+  const sign=createServiceKeySigner(configSnapshot.servicePrivateKey)
+  const credentials=createServiceTokenProvider({projectId:configSnapshot.projectId,clientEmail:configSnapshot.serviceEmail,sign,now:ports.now})
+  let thumbnailJwt:ReturnType<typeof createFirestoreJwtProvider>|undefined
   // One bounded negative availability timer per application/isolate, never a captured request transport.
   const tiktokBackoff=createTikTokBackoff(()=>ports.now().getTime())
   const entry=createWorkerEntry({origin:configSnapshot.origin,assets:ports.assets,trustedTransport:cloudflareDirectTransport,fetcher:ports.fetcher,
@@ -66,7 +71,10 @@ export function createCloudflareApplication(config:CloudflareApplicationConfigur
    const signal=AbortSignal.timeout(60000)
    const transport=createWorkerFetch(ports.fetcher)
    const budget=createOutboundBudget({maximum:24,cleanupReserve:1,fetcher:(input,init)=>transport(input,{...init,signal:AbortSignal.any([signal,...(init?.signal?[init.signal]:[])])})})
-   const store=createRestStore({projectId:configSnapshot.projectId,accessToken:credentials(budget.fetch),fetcher:budget.fetch,cleanupFetcher:budget.cleanupFetch,lazyTransactions:true})
+   const accessToken=configSnapshot.thumbnailAuth==='jwt'
+    ?thumbnailJwt??=createFirestoreJwtProvider({projectId:configSnapshot.projectId,clientEmail:configSnapshot.serviceEmail,sign,now:ports.now})
+    :credentials(budget.fetch)
+   const store=createRestStore({projectId:configSnapshot.projectId,accessToken,fetcher:budget.fetch,cleanupFetcher:budget.cleanupFetch,lazyTransactions:true})
    const catalog=createIgdbCatalog({clientId:configSnapshot.twitchClientId,clientSecret:configSnapshot.twitchClientSecret},budget.fetch)
    const twitch=createTwitchClipVerifier({clientId:configSnapshot.twitchClientId,accessToken:catalog.accessToken,fetcher:budget.fetch})
    const verify=createConfiguredVideoVerifier({twitch,youtubeApiKey:configSnapshot.youtubeApiKey,fetcher:budget.fetch,tiktokBackoff})

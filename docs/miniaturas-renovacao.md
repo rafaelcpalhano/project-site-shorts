@@ -151,3 +151,43 @@ dry-runs. Essas provas não certificam a CPU no edge nem substituem o teste real
 Versão ativa, referências dos segredos, cron vazio, planos e margem das quotas
 continuam sujeitos à conferência autenticada e à aprovação específica antes de
 qualquer operação remota. Nenhum comando de ativação foi executado nesta etapa.
+
+
+## Resultado do piloto controlado de 09/12/2026
+
+A única execução observada renovou uma miniatura, examinando cinco candidatos,
+com sete chamadas externas contabilizadas pela rotina. A telemetria registrou
+13 ms de CPU e 2.782 ms de duração total, com `outcome: ok` e nenhuma exceção.
+O resultado funcional passou, mas ultrapassou a meta preventiva de 10 ms;
+por isso o piloto foi encerrado sem repetição. Essa única amostra não distingue
+inicialização a frio nem demonstra ultrapassagens recorrentes. Não foi feita
+inspeção de corpos de erro 1102; a chamada observada não teve `exceededCpu`.
+
+O cron foi removido e a recuperação corrigida foi publicada com a manutenção
+inteiramente desligada, configuração temporária ausente e as nove referências
+de segredos preservadas. Os43assets públicos conferiram por SHA256. A renovação
+contínua permanece não aprovada: o próximo passo é investigar localmente o custo
+de CPU antes de propor outro teste remoto. As demais miniaturas não foram
+renovadas em lote por esse piloto.
+
+
+## JWT direto para miniaturas: opção local, desligada por padrão
+
+A opção `CLIPZONE_THUMBNAILS_AUTH=jwt` seleciona uma credencial RS256 com público
+fixo `https://firestore.googleapis.com/` somente para a rotina de miniaturas.
+Ela não habilita a rotina nem cria cron. Ausência da opção ou valor `oauth`
+mantém o fluxo atual. Um valor inválido desabilita a manutenção antes de qualquer
+acesso; as rotas HTTP, o login Google e o TOTP mantêm o fluxo existente.
+
+A assinatura usa a mesma chave fornecida ao servidor e respeita validade máxima
+de uma hora, renovação antecipada, controle de relógio e cache privado. Não há
+fallback automático para OAuth se o Firestore rejeitar a credencial. Nenhuma
+conta, permissão IAM, segredo adicional ou dependência foi criada. O mecanismo é
+[documentado pelo Google](https://developers.google.com/identity/protocols/oauth2/service-account#jwt-auth).
+
+Ensaios locais do código implementado fizeram seis chamadas externas simuladas
+em vez de sete na primeira execução. A média de CPU do processo workerd foi
+7,03 ms com aplicação nova; com reaproveitamento, 5,86–6,64 ms. São medidas locais,
+com chave sintética, e aplicação nova não significa isolate frio no edge.
+A aceitação pelo Google real e a meta de 10 ms continuam pendentes de teste
+especificamente autorizado. Não houve deploy ou ativação dessa opção.
