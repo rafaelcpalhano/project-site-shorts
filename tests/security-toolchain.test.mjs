@@ -106,4 +106,62 @@ test('rimraf com glob atua somente sobre arquivo de fixture explicitamente delim
 })
 
 
+
+test('tar das ferramentas mantém gzip em arquivo e extração pela API input atual',async()=>{
+ const owners={firebase,nodeGyp:createRequire(require.resolve('node-gyp/package.json'))}
+ for(const [name,owner] of Object.entries(owners)){
+  const tar=owner('tar'),archive=path.join(fixture,name+'-compat.tgz'),target=path.join(fixture,name+'-unpacked'),streamTarget=path.join(fixture,name+'-stream-unpacked')
+  fs.mkdirSync(target);fs.mkdirSync(streamTarget)
+  await tar.create({cwd:fixture,file:archive,gzip:true},['src/a.js','src/nested/b.js'])
+  await tar.extract({file:archive,cwd:target,strip:1})
+  assert.equal(fs.readFileSync(path.join(target,'a.js'),'utf8'),fs.readFileSync(path.join(fixture,'src/a.js'),'utf8'))
+  await tar.extract({input:fs.createReadStream(archive),cwd:streamTarget,strip:1})
+  assert.equal(fs.readFileSync(path.join(streamTarget,'nested/b.js'),'utf8'),fs.readFileSync(path.join(fixture,'src/nested/b.js'),'utf8'))
+ }
+})
+
+test('Firebase AppHosting mantém criação real de arquivo gzip sem rede',async()=>{
+ const {createLocalBuildTarArchive}=firebase('./lib/deploy/apphosting/util.js')
+ const archive=await createLocalBuildTarArchive({backendId:'clipzone-fixture',localBuild:false},fixture,['src'])
+ const target=path.join(fixture,'apphosting-unpacked');fs.mkdirSync(target)
+ try{
+  await firebase('tar').extract({file:archive,cwd:target})
+  assert.equal(fs.readFileSync(path.join(target,'src/a.js'),'utf8'),fs.readFileSync(path.join(fixture,'src/a.js'),'utf8'))
+ }finally{
+  assert.equal(path.dirname(path.resolve(archive)),path.resolve(os.tmpdir()));assert.ok(path.basename(archive).startsWith('clipzone-fixture-'))
+  fs.rmSync(archive)
+ }
+})
+
+test('cross-spawn mantém argumentos literais e caminhos com espaços no Windows',()=>{
+ const spawn=require('cross-spawn'),script=path.join(fixture,'args-child.cjs')
+ fs.writeFileSync(script,'process.stdout.write(JSON.stringify(process.argv.slice(2)))')
+ const args=['normal','space value','"quoted"','literal&operator','trailing\\']
+ const direct=spawn.sync(process.execPath,[script,...args],{encoding:'utf8',windowsHide:true,timeout:10000})
+ assert.equal(direct.status,0,direct.stderr);assert.deepEqual(JSON.parse(direct.stdout),args)
+ if(process.platform==='win32'){
+  const batch=path.join(fixture,'runner space.cmd');fs.writeFileSync(batch,'@echo off\r\n"%NODE_EXE%" "%~dp0args-child.cjs" %*\r\n')
+  const result=spawn.sync(batch,args,{encoding:'utf8',windowsHide:true,timeout:10000,env:{...process.env,NODE_EXE:process.execPath}})
+  assert.equal(result.status,0,result.stderr);assert.deepEqual(JSON.parse(result.stdout),args)
+ }
+})
+
+test('Firebase/faye troca mensagens WebSocket no loopback com o driver corrigido',async()=>{
+ const WebSocket=firebase('faye-websocket'),server=http.createServer((_req,res)=>res.end())
+ const peers=new Set();let client,timer
+ server.on('upgrade',(request,socket,head)=>{const peer=new WebSocket(request,socket,head);peers.add(peer);peer.on('message',event=>peer.send(event.data));peer.on('close',()=>peers.delete(peer))})
+ try{
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)})
+  await new Promise((resolve,reject)=>{
+   timer=setTimeout(()=>reject(Error('loopback-ws-timeout')),8000)
+   client=new WebSocket.Client('ws://127.0.0.1:'+server.address().port+'/fixture')
+   client.on('error',reject);client.on('open',()=>client.send('fixture-ação'))
+   client.on('message',event=>{try{assert.equal(event.data,'fixture-ação');resolve()}catch(error){reject(error)}})
+  })
+ }finally{
+  clearTimeout(timer);client?.close();for(const peer of peers)peer.close()
+  await new Promise(resolve=>server.close(resolve))
+ }
+})
+
 test.after(()=>{const target=path.resolve(fixture);assert.equal(path.dirname(target),path.resolve(os.tmpdir()));assert.ok(path.basename(target).startsWith('clipzone-glob-compat-'));fs.rmSync(target,{recursive:true,force:true})})

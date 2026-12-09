@@ -41,14 +41,29 @@ versão principal nessas dependências transitivas e exigem os testes de
 compatibilidade mantidos em `tests/security-toolchain.test.mjs` a cada revisão.
 Não as copie para o runtime Workers ou remova sem nova análise.
 
-Desde 06/11/2026, as faixas vulneráveis de `glob` (9 até 14.0.1) e
-`minimatch` (7 até antes de 11.0.1) usam, respectivamente, 14.0.2 e 11.0.1
-por overrides seletivos. As linhas antigas não afetadas de minimatch permanecem
+Na revisão de 08/12/2026, os overrides seletivos passaram a usar `glob@14.0.6`
+para versões de 9 até antes de 14.0.6 e `minimatch@11.0.10` para versões de 7
+até antes de 11.0.10. As linhas antigas não afetadas de minimatch permanecem
 intactas. Isso mantém as versões principais de ESLint e Firebase CLI, mas altera
 versões principais transitivas: os testes de compatibilidade cobrem as APIs
 utilizadas atualmente, não toda API antiga (como `Minimatch.makeRe`, removida).
 Reavaliar essas regras quando as ferramentas adotarem as correções oficialmente;
 não reduzir o nível da auditoria nem usar `npm audit fix --force` como atalho.
+
+A mesma revisão atualizou patches de React Router, WebSocket e ferramentas.
+O Firebase CLI usa `tar@8.1.5` por override restrito. Para compatibilidade, o
+`node-gyp` usa temporariamente o arquivo do repositório oficial fixado no commit
+`fe7b3382766946215fc2603fe5206496b85bb6df`, que incorpora a correção da
+[PR 3396](https://github.com/nodejs/node-gyp/pull/3396). O lock registra a URL
+por commit e sua integridade; não se usa uma branch móvel nem um patch próprio.
+
+Esse commit ainda se identifica como 13.1.0 e inclui mudanças anteriores de
+gyp-next; o número da versão sozinho não identifica a correção. Quando houver
+release oficial compatível, reavaliar a remoção desse override. Os testes cobrem
+criação de arquivo pelo Firebase CLI e instalação de cabeçalhos sintéticos pelo
+node-gyp, incluindo download atrasado, checksum incorreto e truncamento. Não
+certificam compilação nativa em todas as plataformas. Instalações e CI mantêm
+scripts de dependências desativados e o limiar da auditoria inalterado.
 
 ## Verificações no GitHub
 
