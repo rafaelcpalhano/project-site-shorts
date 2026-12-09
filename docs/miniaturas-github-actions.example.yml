@@ -1,0 +1,33 @@
+# PROPOSTA LOCAL: fora de .github/workflows, desativada e sem schedule.
+# Não copiar/ativar antes da revisão de autenticação e aprovação do proprietário.
+name: Renovação limitada de miniaturas
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: clipzone-thumbnail-maintenance
+  cancel-in-progress: false
+jobs:
+  renew:
+    if: ${{ false && github.repository == 'rafaelcpalhano/project-site-shorts' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Uma única execução, somente após ativação aprovada
+        run: node scripts/run-thumbnail-maintenance.mjs --run-once
+        env:
+          CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'false'
+          CLIPZONE_THUMBNAILS_SERVICE_EMAIL: ${{ vars.CLIPZONE_THUMBNAILS_SERVICE_EMAIL }}
+          TWITCH_CLIENT_ID: ${{ vars.TWITCH_CLIENT_ID }}
+          CLIPZONE_THUMBNAILS_SERVICE_PRIVATE_KEY: ${{ secrets.CLIPZONE_THUMBNAILS_SERVICE_PRIVATE_KEY }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}

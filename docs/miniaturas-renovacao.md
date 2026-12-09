@@ -240,3 +240,44 @@ mas o login Google/TOTP e a sessão móvel/PWA não foram reconfirmados nesta co
 Os antigos pacotes com assets demonstrativos não devem ser reutilizados em
 novos deploys ou rollbacks. A renovação periódica das miniaturas antigas permanece
 como pendência separada e continua desligada.
+
+## Executor Node e modelo GitHub Actions: preparação local
+
+O executor dedicado reutiliza a manutenção, as transações REST, o OAuth e os
+verificadores atuais. Não altera a API HTTP, a interface, a validade das imagens,
+o ranking ou a autenticação administrativa. Mantém cinco candidatos por página,
+no máximo uma tentativa de renovação por execução, intervalo mínimo de quinze
+minutos, teto de96admissões/dia UTC, bloqueio durável e espera do TikTok. Há um
+orçamento de24chamadas externas, com uma reservada para limpeza, sinal de prazo
+de60segundos e watchdog de90segundos no processo. Esses contadores não equivalem
+a leituras Firestore debitadas nem garantem que todas as URLs assinadas continuem
+válidas entre rodadas.
+
+`scripts/run-thumbnail-maintenance.mjs` exige opt-in, evento manual, repositório,
+branch main e caminho do workflow exatos. Essas guardas previnem acionamento
+acidental; a credencial do Google continua sendo a autoridade de acesso.
+O processo recebe somente os valores necessários pelo ambiente, sem abrir
+`.env`, JSON ou arquivos de chave. A proposta utiliza três Secrets: chave privada
+de conta de serviço dedicada a revisar, segredo Twitch e chave YouTube; e duas
+variáveis de identificação: e-mail da conta de serviço e Client ID Twitch.
+Nenhuma conta foi criada, credencial real lida ou enviada ao GitHub nesta etapa.
+A limitação de gravações a miniaturas e controle é do código, não uma garantia
+de isolamento por campo no IAM. As permissões efetivas exigem revisão separada.
+
+O [modelo de workflow](miniaturas-github-actions.example.yml) fica fora de
+`.github/workflows`, com job desativado e flag falsa. Contém somente acionamento
+manual, sem schedule; usa Node24 e ações já fixadas por SHA no CI existente,
+sem instalar dependências, gerar artifacts ou realizar deploy. Apenas copiar o
+modelo não aprova ativação, IAM, Secrets ou acesso remoto. OIDC não foi configurado:
+o [guia Google](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) consultado exige billing habilitado, incompatível com a condição
+atual de preservar Spark sem faturamento.
+
+A validação local cobre as três fontes simuladas, concorrência, repetição,
+teto diário, falhas redigidas, bloqueio do CLI e TikTok429 com espera de duas horas.
+O ensaio não certifica execução Linux/GitHub nem respostas reais dos provedores.
+[Runners padrão de repositórios públicos são gratuitos](https://docs.github.com/en/billing/concepts/product-billing/github-actions); agendamentos podem atrasar
+ou perder execuções e são [desativados após60dias sem atividade](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) no repositório.
+Antes de propor periodicidade, é necessário avaliar quantidade de candidatos,
+validade das URLs assinadas, margem de quotas e acompanhamento de falhas.
+A próxima etapa exige aprovação específica de autenticação/permissões e de uma
+execução real única; a preparação local não habilita esses acessos.
