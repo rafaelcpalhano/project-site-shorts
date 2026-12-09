@@ -208,3 +208,35 @@ corrigida foi confirmada em 100% do tráfego, com manutenção desligada, opçõ
 JWT/piloto ausentes, nove referências de segredos preservadas e os mesmos
 44 assets. A renovação contínua permanece não aprovada. Outros provedores,
 falhas e inicializações a frio não foram certificados por essa única amostra.
+
+## Incidente da interface em modo demonstrativo — 09/12/2026
+
+A conferência após o relato do proprietário confirmou que o pacote de assets
+reconstruído para a revisão de dependências foi compilado sem `VITE_DATA_MODE=api`.
+Nesse build, `usesFirestore` resultou em falso e a interface passou a exibir
+fixtures locais: “A virada começou aqui”, “GG da vez” e datas relativas à abertura
+da sessão. Esses exemplos não possuem miniaturas nem capas de jogos. O pacote
+foi preservado nas recuperações dos pilotos; o cron desligado não corrige o modo
+de compilação da interface. A conferência de hashes confirmou os bytes publicados,
+mas não validou o modo funcional do build, uma lacuna no procedimento anterior.
+
+Uma leitura do feed pela API pública retornou os quinze clipes reais esperados,
+com datas persistidas e capas de jogos disponíveis; ela não prova a integridade
+de toda a coleção. O modo demonstrativo publica somente no estado local da
+sessão, portanto eventuais envios nesse modo não equivalem a cadastro remoto.
+Não há evidência nessa consulta de que os registros reais tenham sido substituídos.
+
+A correção preparada recompila os assets com `VITE_DATA_MODE=api`, verifica a
+expressão no JavaScript final e mantém o bundle da API, configuração e manutenção
+agendada sem mudanças. Build/tipos, 45 regressões focadas e dry-run passaram.
+A inspeção visual local não foi concluída porque o navegador disponível não
+alcançou o servidor loopback. A publicação corretiva foi autorizada e concluída em 09/12/2026. Os43assets
+públicos verificáveis conferiram por SHA256, com as nove referências de segredos
+preservadas e cron vazio. No navegador, o feed voltou aos15registros reais da
+primeira página, com datas persistidas e sem o título demonstrativo. A miniatura
+YouTube recente e as quatro capas IGDB seguintes carregaram; a ficha do jogo
+carregou sua capa e voltou ao feed. A entrada administrativa abriu normalmente,
+mas o login Google/TOTP e a sessão móvel/PWA não foram reconfirmados nesta coleta.
+Os antigos pacotes com assets demonstrativos não devem ser reutilizados em
+novos deploys ou rollbacks. A renovação periódica das miniaturas antigas permanece
+como pendência separada e continua desligada.
