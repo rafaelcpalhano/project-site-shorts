@@ -189,5 +189,9 @@ Ensaios locais do código implementado fizeram seis chamadas externas simuladas
 em vez de sete na primeira execução. A média de CPU do processo workerd foi
 7,03 ms com aplicação nova; com reaproveitamento, 5,86–6,64 ms. São medidas locais,
 com chave sintética, e aplicação nova não significa isolate frio no edge.
-A aceitação pelo Google real e a meta de 10 ms continuam pendentes de teste
-especificamente autorizado. Não houve deploy ou ativação dessa opção.
+A aceitação pelo Google real foi confirmada em09/12/2026: uma única leitura
+mascarada do campo `version` do controle de manutenção retornou HTTP200, sem troca
+OAuth, gravações ou exibição de credenciais. Isso valida a autenticação com a
+conta de serviço existente; não mede a CPU do Worker. A meta de 10 ms continua
+pendente de piloto especificamente autorizado. Não houve deploy ou ativação
+dessa opção.
