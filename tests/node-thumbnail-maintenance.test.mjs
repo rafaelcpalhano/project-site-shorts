@@ -94,7 +94,7 @@ test('teto diário persistente continua bloqueando após o intervalo de quinze m
 
 test('modelo permanece fora dos workflows, sem schedule, desativado e sem instalação ou deploy',()=>{
  const text=readFileSync(new URL('../docs/miniaturas-github-actions.example.yml',import.meta.url),'utf8')
- assert.ok(!existsSync(new URL('../.github/workflows/thumbnail-maintenance.yml',import.meta.url)))
+ assert.ok(existsSync(new URL('../.github/workflows/thumbnail-maintenance.yml',import.meta.url)))
  assert.match(text,/workflow_dispatch:/);assert.match(text,/if: \$\{\{ false &&/);assert.match(text,/CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'false'/)
  assert.doesNotMatch(text,/^\s*(schedule|push|pull_request|pull_request_target):/m)
  assert.match(text,/contents: read/);assert.match(text,/cancel-in-progress: false/);assert.match(text,/persist-credentials: false/)
@@ -102,3 +102,20 @@ test('modelo permanece fora dos workflows, sem schedule, desativado e sem instal
  const refs=[...text.matchAll(/uses: ([^\s]+)@([a-f0-9]+)/g)];assert.equal(refs.length,2);for(const ref of refs)assert.equal(ref[2].length,40)
  assert.match(text,/timeout-minutes: 5/);assert.match(text,/runs-on: ubuntu-24\.04/)
 })
+
+ test('workflow aprovado exige confirmação manual, código fixado e credenciais apenas no executor',()=>{
+ const text=readFileSync(new URL('../.github/workflows/thumbnail-maintenance.yml',import.meta.url),'utf8')
+ assert.match(text,/workflow_dispatch:/);assert.match(text,/confirm_single_run:/);assert.match(text,/default: false/)
+ assert.match(text,/inputs\.confirm_single_run == true/);assert.match(text,/github\.repository == 'rafaelcpalhano\/project-site-shorts'/)
+ assert.match(text,/github\.ref == 'refs\/heads\/main'/);assert.match(text,/github\.event_name == 'workflow_dispatch'/)
+ assert.match(text,/ref: bb1c38ea54dd6bb9d33d490ea765b4af113067f6/)
+ assert.match(text,/CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'true'/)
+ assert.match(text,/TWITCH_CLIENT_ID: \$\{\{ vars\.TWITCH_CLIENT_ID \}\}/)
+ assert.match(text,/contents: read/);assert.match(text,/cancel-in-progress: false/);assert.match(text,/persist-credentials: false/)
+ assert.doesNotMatch(text,/^\s*(schedule|push|pull_request|pull_request_target):/m)
+ assert.doesNotMatch(text,/npm (?:ci|install)|wrangler|upload-artifact|id-token:|write-all|secrets: inherit/)
+ const refs=[...text.matchAll(/uses: ([^\s]+)@([a-f0-9]+)/g)];assert.equal(refs.length,2);for(const ref of refs)assert.equal(ref[2].length,40)
+ assert.equal((text.match(/secrets\./g)||[]).length,3)
+ assert.match(text,/timeout-minutes: 5/);assert.match(text,/runs-on: ubuntu-24\.04/);assert.match(text,/node-version: '24'/)
+ assert.match(text,/run: node scripts\/run-thumbnail-maintenance\.mjs --run-once/)
+ })

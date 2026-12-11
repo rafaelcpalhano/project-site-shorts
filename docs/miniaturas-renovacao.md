@@ -281,3 +281,44 @@ Antes de propor periodicidade, é necessário avaliar quantidade de candidatos,
 validade das URLs assinadas, margem de quotas e acompanhamento de falhas.
 A próxima etapa exige aprovação específica de autenticação/permissões e de uma
 execução real única; a preparação local não habilita esses acessos.
+
+### Revisão de acesso de 09/12/2026
+
+A consulta autenticada ao GitHub confirmou zero Secrets e variáveis no repositório
+ou ambientes e zero colaboradores externos. O Actions aceita as duas ações
+fixadas por SHA usadas no modelo, exige SHA completo e mantém o token padrão
+com leitura de conteúdo/pacotes. Nenhuma dessas configurações foi alterada.
+O commit `bb1c38e` passou no CI, incluindo testes, build, lint e auditorias;
+isso não equivale a executar a manutenção real com credenciais no GitHub.
+
+A identidade dedicada é `clipzone-thumbnails@clipzone-db02a.iam.gserviceaccount.com`,
+criada em09/12/2026, com papel separado `clipzoneThumbnailsDatastore`. As permissões
+concedidas são `datastore.databases.get` e `datastore.entities.get`, `list`,
+`create` e `update`. A referência é a [tabela IAM do Firestore](https://docs.cloud.google.com/firestore/native/docs/security/iam):
+as transações usam get; consultas usam get/list; o commit atual sem precondição
+exists exige create/update. Não há necessidade de `datastore.entities.delete`:
+a remoção de uma miniatura vencida atualiza o documento sem excluir o vídeo.
+Essa proposta não restringe IAM a campos ou coleções; uma credencial comprometida
+poderia ler ou alterar outros dados abrangidos pelo papel. A criação da identidade,
+do papel e a concessão foram autorizadas e verificadas por nova leitura. As cinco
+permissões conferiram, sem exclusão de documentos; os demais vínculos IAM foram
+preservados, com controle de concorrência por etag. Nenhuma chave foi gerada,
+nenhum Secret enviado ao GitHub, nem conteúdo Firestore ou site alterado nessa
+operação. Isso não certifica autenticação ou transações reais dessa identidade:
+chave privada, envio de Secrets e execução real continuam como etapas separadas.
+
+### Teste manual autorizado de 11/12/2026
+
+O proprietário cadastrou a chave da identidade dedicada, o segredo Twitch e a
+chave YouTube nos Secrets do GitHub; e-mail e Client ID estão em Variables.
+Os nomes foram conferidos, mas isso ainda não comprova autenticação real.
+O Client ID também foi cadastrado como Secret adicional, que não é utilizado.
+
+A publicação do workflow manual e uma única execução real foram autorizadas,
+condicionadas à conferência de Free/Spark e margem de quota. O workflow exige
+confirmação explícita, main e evento manual; o checkout fixa o código testado
+em `bb1c38e`. Não tem schedule, instalação de dependências ou deploy do site.
+Os limites e a espera dos provedores permanecem os do executor descrito acima.
+A execução pode atualizar os metadados da miniatura e o controle dedicado no
+Firestore. Não altera conteúdo primário, ranking, comentários ou autenticação.
+O teste real e seu resultado ainda estão pendentes; não repetir automaticamente.
