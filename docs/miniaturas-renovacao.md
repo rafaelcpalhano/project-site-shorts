@@ -380,3 +380,26 @@ não garante execução pontual, e uma cadência nominal de quinze minutos não
 garante que todas as capas permaneçam válidas. URLs assinadas curtas e respostas
 429 continuam exigindo fallback; não se deve ampliar sua validade artificialmente.
 A escolha final da cadência depende da sonda real e da quantidade de vídeos.
+
+### Resultado da sonda única de 11/12/2026
+
+A [sonda manual](https://github.com/rafaelcpalhano/project-site-shorts/actions/runs/48901650756)
+foi executada uma vez, após o CI aprovado do commit `2e0f549`, e realizou três
+chamadas externas, sem gravações ou acesso ao Firestore. Twitch respondeu HTTP
+200, confirmou o clipe e retornou miniatura tecnicamente válida. O prazo de
+604800 segundos corresponde à política local de sete dias; não comprova que
+a imagem ficará acessível por todo esse período.
+
+TikTok também respondeu HTTP 200 e confirmou o vídeo, mas a miniatura não foi
+aceita pelo fluxo atual. Não houve 429 nessa amostra e o prazo da miniatura
+não pôde ser medido. O resultado agregado não distingue campo ausente, URL
+recusada pelo validador ou assinatura expirada/inválida. São hipóteses, não
+causas confirmadas. A sonda não preserva respostas nem URLs assinadas, portanto
+não permite recuperar esse detalhe retroativamente. Não houve repetição.
+
+O job terminou em vermelho porque exige miniatura válida nas duas plataformas;
+o CI de segurança e regressão do pacote passou. Isso não indica falha do site
+ou rejeição de publicação do vídeo. Nenhum validador foi afrouxado. O próximo
+passo é preparar um diagnóstico que registre somente o motivo fixo da recusa,
+sem URL completa, e avaliar uma nova amostra TikTok sob autorização específica.
+A rotina automática permanece desligada; os resultados atuais não a aprovam.
