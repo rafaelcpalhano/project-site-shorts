@@ -339,3 +339,44 @@ primeiras páginas do feed carregaram, incluindo imagens originais, capas de
 jogos e o placeholder previsto. O vídeo específico renovado não foi identificado
 independentemente nessa inspeção. Não houve deploy, mudança de plano ou schedule.
 Novas amostras reais e ativação periódica continuam dependendo de aprovação.
+
+### Preparação dos testes por plataforma e da cadência
+
+A próxima sonda manual consulta uma amostra Twitch e uma TikTok previamente
+indicadas pelo proprietário. Reutiliza os validadores atuais, aceita somente
+os dois vídeos fixados e limita a rede a uma autenticação Twitch, uma consulta
+de clipe e uma consulta oEmbed TikTok, sem retries. Não recebe a chave Google
+nem a chave YouTube, não acessa o Firestore e não baixa imagens. Informa apenas
+existência, status HTTP, validade técnica e prazo da miniatura; não expõe URLs
+assinadas, tokens, título, canal ou respostas dos provedores. Uma resposta 429
+encerra a consulta e informa a espera; não deve ser repetida antes desse prazo.
+Isso testa obtenção de metadados no runner, sem renovar a ficha persistida nem
+comprovar reprodução ou carregamento visual de todas as imagens.
+
+O modelo `miniaturas-automaticas.example.yml` permanece em docs, com job e
+flags desativados. Propõe os minutos UTC 7, 22, 37 e 52 de cada hora, mantendo
+uma tentativa por execução, cinco candidatos por página e os limites atuais.
+O CLI preparado exige um opt-in separado e o cron exato para aceitar eventos
+agendados. O workflow de manutenção já publicado permanece somente manual e
+fixado no executor anterior; estas mudanças locais não ativam uma rotina.
+
+Simulações de 48 horas, sem rede ou credenciais reais, partiram de miniaturas
+ausentes e alternaram as três plataformas com verificações sempre disponíveis:
+
+| Vídeos | Validade simulada TikTok | Primeiro ciclo de consultas | Capas TikTok válidas no segundo dia |
+| --- | --- | --- | --- |
+| 10 | 1 hora | 2h15 | 100% nos pontos amostrados |
+| 30 | 1 hora | 7h15 | 40% nos pontos amostrados |
+| 30 | 6 horas | 7h15 | 100% nos pontos amostrados |
+| 100 | 1 hora | 24h45 | média de 11,4%; mínimo de 3% |
+| 100 | 24 horas | 24h45 | média de 99,9%; mínimo de 97% |
+
+Nesses cenários sem retries, o maior total diário foi de 768 leituras estimadas
+de documentos e 288 tentativas de gravação. São contagens do simulador, não
+medições faturadas nem limites universais. Com atraso alternado de dois minutos,
+o intervalo mínimo durável recusou metade das 96 chamadas diárias planejadas,
+reduzindo as admissões a 48; o primeiro ciclo de 30 vídeos levou 14h32. O cron
+não garante execução pontual, e uma cadência nominal de quinze minutos não
+garante que todas as capas permaneçam válidas. URLs assinadas curtas e respostas
+429 continuam exigindo fallback; não se deve ampliar sua validade artificialmente.
+A escolha final da cadência depende da sonda real e da quantidade de vídeos.

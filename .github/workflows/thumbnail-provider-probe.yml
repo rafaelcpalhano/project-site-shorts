@@ -1,0 +1,35 @@
+# Somente leitura: uma consulta por fonte, sem Firestore ou agendamento.
+name: Verificação limitada de miniaturas Twitch e TikTok
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_platform_probes:
+        description: Confirmar uma verificação Twitch e uma TikTok, somente leitura
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: clipzone-thumbnail-provider-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: ${{ inputs.confirm_platform_probes == true && github.repository == 'rafaelcpalhano/project-site-shorts' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verificar uma amostra de cada fonte sem gravar dados
+        run: node scripts/probe-thumbnail-providers.mjs --probe-once
+        env:
+          CLIPZONE_PROVIDER_PROBE_ENABLED: 'true'
+          TWITCH_CLIENT_ID: ${{ vars.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}

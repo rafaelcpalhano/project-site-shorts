@@ -1,0 +1,43 @@
+# PROPOSTA INATIVA: substituir o workflow manual apenas após aprovação de ativação.
+# O arquivo permanece em docs; job e duas flags mantidos desligados.
+name: Renovação limitada de miniaturas
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_single_run:
+        description: Confirmar uma execução limitada de miniaturas
+        type: boolean
+        required: true
+        default: false
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: clipzone-thumbnail-maintenance
+  cancel-in-progress: false
+jobs:
+  renew:
+    if: ${{ false && github.repository == 'rafaelcpalhano/project-site-shorts' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.confirm_single_run == true) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Uma execução limitada com cursor persistente
+        run: node scripts/run-thumbnail-maintenance.mjs --run-once
+        env:
+          CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'false'
+          CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED: 'false'
+          CLIPZONE_THUMBNAILS_SCHEDULE_CRON: ${{ github.event.schedule }}
+          CLIPZONE_THUMBNAILS_SERVICE_EMAIL: ${{ vars.CLIPZONE_THUMBNAILS_SERVICE_EMAIL }}
+          TWITCH_CLIENT_ID: ${{ vars.TWITCH_CLIENT_ID }}
+          CLIPZONE_THUMBNAILS_SERVICE_PRIVATE_KEY: ${{ secrets.CLIPZONE_THUMBNAILS_SERVICE_PRIVATE_KEY }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
