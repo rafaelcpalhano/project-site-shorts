@@ -321,4 +321,21 @@ em `bb1c38e`. Não tem schedule, instalação de dependências ou deploy do site
 Os limites e a espera dos provedores permanecem os do executor descrito acima.
 A execução pode atualizar os metadados da miniatura e o controle dedicado no
 Firestore. Não altera conteúdo primário, ranking, comentários ou autenticação.
-O teste real e seu resultado ainda estão pendentes; não repetir automaticamente.
+A [execução única no GitHub](https://github.com/rafaelcpalhano/project-site-shorts/actions/runs/48888515254)
+concluiu com sucesso em 11/12/2026, às 19h23 de Brasília: cinco candidatos
+examinados, uma tentativa, uma miniatura renovada, zero indisponibilidades,
+zero conflitos e sete chamadas externas contabilizadas. A duração total do
+workflow foi de 28 segundos, incluindo preparação; não é uma medida de CPU
+nem uma contagem de leituras Firestore debitadas. Houve somente a tentativa 1,
+sem repetição. Isso comprova uma renovação com a identidade dedicada no runner
+Linux; não certifica todas as plataformas nem a continuidade de uma rotina.
+
+O CI do commit de ativação passou em testes, build, lint e auditorias. A suíte
+local passou em 973 testes; a primeira rodada restrita havia falhado ao gravar
+temporários do Vite, sendo repetida com a permissão necessária, sem mudança no
+código da aplicação. Antes do disparo, os painéis confirmaram Spark e Workers
+Free com margem de quota; os contadores podem atrasar. Após o teste, as duas
+primeiras páginas do feed carregaram, incluindo imagens originais, capas de
+jogos e o placeholder previsto. O vídeo específico renovado não foi identificado
+independentemente nessa inspeção. Não houve deploy, mudança de plano ou schedule.
+Novas amostras reais e ativação periódica continuam dependendo de aprovação.
