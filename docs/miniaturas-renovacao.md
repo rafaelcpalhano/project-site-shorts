@@ -403,3 +403,19 @@ ou rejeição de publicação do vídeo. Nenhum validador foi afrouxado. O próx
 passo é preparar um diagnóstico que registre somente o motivo fixo da recusa,
 sem URL completa, e avaliar uma nova amostra TikTok sob autorização específica.
 A rotina automática permanece desligada; os resultados atuais não a aprovam.
+
+### Diagnóstico TikTok preparado, sem nova consulta
+
+O modo manual `tiktok-diagnostic` fixa a mesma amostra e permite no máximo uma
+consulta oEmbed, sem Twitch, credenciais, Firestore, imagens ou gravações. O modo
+anterior das duas plataformas permanece disponível. A resposta é lida uma vez
+pelo adaptador existente; somente um motivo fixo é retido no relatório:
+`thumbnail-missing`, `url-rejected`, `expiry-invalid`, `expiry-expired`,
+`thumbnail-valid` ou uma falha de transporte/resposta. Metadados sem confirmação
+do vídeo não recebem um diagnóstico de miniatura válida. Não são registrados
+URL, host, assinatura, título, canal, resposta bruta ou exceções do provedor.
+
+O diagnóstico reutiliza os validadores atuais e não amplia domínios permitidos,
+validade de assinatura ou políticas de publicação. O prazo é avaliado após a
+leitura dos metadados. Publicação deste ajuste e nova amostra ainda estão
+pendentes; a rotina automática permanece desligada e a causa real segue aberta.

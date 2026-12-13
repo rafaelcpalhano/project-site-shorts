@@ -4,10 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       confirm_platform_probes:
-        description: Confirmar uma verificação Twitch e uma TikTok, somente leitura
+        description: Confirmar uma execução limitada, somente leitura
         type: boolean
         required: true
         default: false
+      probe_mode:
+        description: Plataformas da verificação
+        type: choice
+        required: true
+        default: both
+        options:
+          - both
+          - tiktok-diagnostic
 permissions:
   contents: read
 concurrency:
@@ -31,5 +39,6 @@ jobs:
         run: node scripts/probe-thumbnail-providers.mjs --probe-once
         env:
           CLIPZONE_PROVIDER_PROBE_ENABLED: 'true'
-          TWITCH_CLIENT_ID: ${{ vars.TWITCH_CLIENT_ID }}
-          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          CLIPZONE_PROVIDER_PROBE_MODE: ${{ inputs.probe_mode }}
+          TWITCH_CLIENT_ID: ${{ inputs.probe_mode == 'both' && vars.TWITCH_CLIENT_ID || '' }}
+          TWITCH_CLIENT_SECRET: ${{ inputs.probe_mode == 'both' && secrets.TWITCH_CLIENT_SECRET || '' }}
