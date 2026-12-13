@@ -404,7 +404,7 @@ passo é preparar um diagnóstico que registre somente o motivo fixo da recusa,
 sem URL completa, e avaliar uma nova amostra TikTok sob autorização específica.
 A rotina automática permanece desligada; os resultados atuais não a aprovam.
 
-### Diagnóstico TikTok preparado, sem nova consulta
+### Diagnóstico TikTok restrito
 
 O modo manual `tiktok-diagnostic` fixa a mesma amostra e permite no máximo uma
 consulta oEmbed, sem Twitch, credenciais, Firestore, imagens ou gravações. O modo
@@ -417,5 +417,27 @@ URL, host, assinatura, título, canal, resposta bruta ou exceções do provedor.
 
 O diagnóstico reutiliza os validadores atuais e não amplia domínios permitidos,
 validade de assinatura ou políticas de publicação. O prazo é avaliado após a
-leitura dos metadados. Publicação deste ajuste e nova amostra ainda estão
-pendentes; a rotina automática permanece desligada e a causa real segue aberta.
+leitura dos metadados.
+
+### Resultado do diagnóstico único de 13/12/2026
+
+O pacote `db2d5ae` passou no CI antes da
+[consulta única TikTok](https://github.com/rafaelcpalhano/project-site-shorts/actions/runs/49114262181),
+executada no modo `tiktok-diagnostic`, tentativa 1. A resposta HTTP 200 confirmou
+o vídeo, mas retornou `thumbnail-missing`: o campo `thumbnail_url` estava ausente,
+nulo ou vazio. Nenhuma URL de miniatura chegou à validação de domínio ou prazo;
+nessa amostra a recusa não decorreu de assinatura expirada, domínio bloqueado ou
+limite HTTP 429. Não é possível concluir que todos os vídeos TikTok tenham esse
+comportamento nem atribuir retroativamente o mesmo motivo à sonda anterior.
+
+Houve uma chamada externa e zero gravações, sem Twitch, credenciais, Firestore,
+download de imagens, repetição ou deploy do site. O job encerrou com código 1
+por não obter miniatura válida; o CI de segurança e regressão do pacote passou.
+Não foi possível medir um prazo de validade. A rotina automática continua
+desligada: repetir a renovação não garante uma capa que o provedor não forneceu.
+
+O próximo passo é avaliar uma alternativa suportada para obter a imagem, ou
+uma segunda amostra legítima sob autorização específica, preservando a capa do
+jogo como fallback. Ampliar a validade ou relaxar domínios não resolve um campo
+ausente. O diagnóstico foi concluído; a obtenção de miniaturas TikTok permanece
+pendente, sem alteração das validações de publicação de vídeos.
