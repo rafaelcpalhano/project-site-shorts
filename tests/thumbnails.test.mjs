@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {thumbnailUrl,validThumbnail,thumbnailLifetimeMs} from '../src/lib/validation/thumbnail.ts'
+import {thumbnailUrl,validThumbnail,thumbnailLifetimeMs,thumbnailMaximumAgeMs} from '../src/lib/validation/thumbnail.ts'
 import {createThumbnail,readThumbnail} from '../server/videos/thumbnail.ts'
 import {createYouTubeVerifier,createYouTubeOEmbedVerifier} from '../server/videos/youtube.ts'
 import {createTikTokVerifier} from '../server/videos/tiktok.ts'
@@ -20,9 +20,9 @@ test('URLs de miniaturas validam parser, domínio, protocolo e identidade YouTub
  for(const url of ['javascript:alert(1)','data:image/svg+xml,test','http://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg','https://i.ytimg.com.evil.test/vi/abcdefghijk/hqdefault.jpg','https://evil.test/?image='+yt,'https://user:pass@i.ytimg.com/vi/abcdefghijk/hqdefault.jpg',yt+'#fragment',yt.replace('abcdefghijk','other'),yt.replace('hqdefault.jpg','x.svg'),'https://i.ytimg.com:8443/vi/abcdefghijk/hqdefault.jpg',yt+'\n'])assert.equal(thumbnailUrl(url,'YouTube','YouTube:abcdefghijk'),undefined,url)
  for(const url of ['https://tiktokcdn.com.evil.test/p.jpg','https://notmuscdn.com/p.jpg','https://127.0.0.1/p.jpg','https://cloudfront.net/p.jpg'])assert.equal(thumbnailUrl(url,'TikTok','TikTok:123'),undefined)
 })
-test('validade é limitada a sete dias; expiração assinada mais curta prevalece sem inventar duração',()=>{
+test('validade por fonte mantém expiração assinada mais curta sem inventar duração',()=>{
  const image=createThumbnail(tt+'?x-expires='+Math.floor(at.getTime()/1000+60),'TikTok','TikTok:123',at);assert.ok(image.expiresAt.getTime()-at.getTime()<=60000);assert.ok(readThumbnail(image,'TikTok','TikTok:123',at.getTime()));assert.equal(readThumbnail(image,'TikTok','TikTok:123',image.expiresAt.getTime()),undefined)
- const dto={url:yt,obtainedAt:at.getTime(),expiresAt:at.getTime()+thumbnailLifetimeMs};assert.ok(validThumbnail(dto,'YouTube','YouTube:abcdefghijk',at.getTime()));for(const patch of [{obtainedAt:at.getTime()+2000},{expiresAt:at.getTime()},{expiresAt:at.getTime()+thumbnailLifetimeMs+1},{url:'https://evil.test/p.jpg'}])assert.equal(validThumbnail({...dto,...patch},'YouTube','YouTube:abcdefghijk',at.getTime()),undefined)
+ const dto={url:yt,obtainedAt:at.getTime(),expiresAt:at.getTime()+thumbnailLifetimeMs};assert.ok(validThumbnail(dto,'YouTube','YouTube:abcdefghijk',at.getTime()));for(const patch of [{obtainedAt:at.getTime()+2000},{expiresAt:at.getTime()},{expiresAt:at.getTime()+thumbnailMaximumAgeMs('YouTube')+1},{url:'https://evil.test/p.jpg'}])assert.equal(validThumbnail({...dto,...patch},'YouTube','YouTube:abcdefghijk',at.getTime()),undefined)
  assert.equal(createThumbnail(tt+'?x-expires=1','TikTok','TikTok:123',at),undefined)
 })
 test('YouTube reaproveita uma consulta e escolhe a melhor imagem válida da identidade correta',async()=>{

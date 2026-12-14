@@ -2,10 +2,12 @@ import type {AtomicStore,RecordData} from '../firestore/atomic-store.ts'
 import type {SubmissionDependencies} from '../submissions/submit-short.ts'
 import {validateSubmissionInput} from '../../src/lib/validation/public-input.ts'
 import {createThumbnail,readThumbnail} from './thumbnail.ts'
+import {thumbnailRefreshAgeMs} from '../../src/lib/validation/thumbnail.ts'
 /** Refresh near expiry without immediately rechecking short-lived signed URLs. */
 export function thumbnailNeedsRenewal(data:RecordData,now:Date){
  const image=readThumbnail(data.thumbnail,String(data.platform),String(data.platform)+':'+String(data.platformVideoId),now.getTime())
- return !image||image.expiresAt-now.getTime()<=Math.min(86400000,(image.expiresAt-image.obtainedAt)/4)
+ const refreshAge=thumbnailRefreshAgeMs(String(data.platform))
+ return !image||refreshAge!==undefined&&now.getTime()-image.obtainedAt>=refreshAge||image.expiresAt-now.getTime()<=Math.min(86400000,(image.expiresAt-image.obtainedAt)/4)
 }
 function sameThumbnail(left:unknown,right:unknown){
  if(left===right)return true

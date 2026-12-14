@@ -1,8 +1,8 @@
-import {thumbnailUrl,thumbnailLifetimeMs,validThumbnail} from '../../src/lib/validation/thumbnail.ts'
+import {thumbnailUrl,thumbnailMaximumAgeMs,validThumbnail} from '../../src/lib/validation/thumbnail.ts'
 export function createThumbnail(value:unknown,platform:string,identity:string,now:Date){
  const url=thumbnailUrl(value,platform,identity),obtainedAt=now.getTime()
  if(!url||!Number.isSafeInteger(obtainedAt)||obtainedAt<0)return
- let expiresAt=obtainedAt+thumbnailLifetimeMs
+ let expiresAt=obtainedAt+thumbnailMaximumAgeMs(platform)
  // Signed TikTok URLs can expire sooner than the local freshness window.
  const advertised=new URL(url).searchParams.get('x-expires')
  if(advertised!==null){if(!/^\d{1,12}$/.test(advertised))return;expiresAt=Math.min(expiresAt,Number(advertised)*1000)}

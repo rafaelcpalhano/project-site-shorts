@@ -28,7 +28,7 @@ function memory(count=1){
 const run=d=>runThumbnailMaintenance(d)
 test('renewal restores expired image through public projection and card without editing content',async()=>{
  const d=memory(),original=d.docs.get('shorts/s000')
- original.thumbnail=createThumbnail(yt,'YouTube','YouTube:abcdefghijk',new Date(d.now()-10*86400000))
+ original.thumbnail=createThumbnail(yt,'YouTube','YouTube:abcdefghijk',new Date(d.now()-29*86400000))
  const before=structuredClone(original),game={officialName:'Jogo',source:'manual',imageUrl:'/images/games/test.png'}
  assert.equal(cardArtwork(publicShort('s000',before,game),d.now().getTime(),()=>false).kind,'cover')
  const result=await run(d);assert.equal(result.refreshed,1);assert.equal(result.attempted,1)
@@ -43,7 +43,7 @@ test('one candidate per run; bounded scan and durable cursor do not skip eligibl
  for(let i=0;i<7;i++)assert.ok(d.docs.get('shorts/s'+String(i).padStart(3,'0')).thumbnail)
  assert.equal(d.docs.get('maintenanceState/thumbnails').after,null)
 })
-test('fresh images avoid provider and short writes; early renewal precedes seven-day expiry',async()=>{
+test('fresh images avoid provider and short writes; renewal after six days precedes the YouTube display limit',async()=>{
  const d=memory(),data=d.docs.get('shorts/s000');data.thumbnail=createThumbnail(yt,'YouTube','YouTube:abcdefghijk',d.now())
  const before=structuredClone(data);assert.equal((await run(d)).attempted,0);assert.deepEqual(data,before)
  d.advance(6*86400000);assert.equal(thumbnailNeedsRenewal(data,d.now()),true);assert.equal((await run(d)).refreshed,1)
@@ -142,7 +142,7 @@ test('scheduled thumbnail mode is explicit, independent and rejects broad-job or
 
 test('failed renewal discards only expired thumbnail and persists the bounded failure cooldown',async()=>{
  const d=memory(),data=d.docs.get('shorts/s000')
- data.thumbnail=createThumbnail(yt,'YouTube','YouTube:abcdefghijk',new Date(d.now()-10*86400000))
+ data.thumbnail=createThumbnail(yt,'YouTube','YouTube:abcdefghijk',new Date(d.now()-29*86400000))
  const {thumbnail:ignored,...before}=structuredClone(data)
  d.verify=async()=>({...evidence,thumbnailUrl:'https://evil.test/image.jpg'})
  const result=await run(d);assert.equal(result.unavailable,1)

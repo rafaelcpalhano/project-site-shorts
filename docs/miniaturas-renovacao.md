@@ -486,3 +486,39 @@ Não foi criado mecanismo de atividade artificial. Leituras/gravações no
 Firestore e consultas de APIs continuam consumindo as franquias existentes;
 a estimativa anterior não equivale à cobrança medida. Muitos vídeos ou falhas
 podem alongar o ciclo. A rotina não garante capa original TikTok.
+
+### Política por fonte — correção local de 14/12/2026, ainda não publicada
+
+A regra anterior de sete dias confundia necessidade de revalidar com necessidade
+de ocultar a imagem. O candidato separa essas decisões, sem baixar ou hospedar
+cópias e sem alterar autenticação, publicação ou fontes permitidas.
+
+| Fonte | Renovação passa a ser necessária | Limite local de exibição sem nova confirmação |
+| --- | --- | --- |
+| YouTube | 6 dias após obtenção | 28 dias |
+| Twitch | 18 horas após obtenção | 24 horas |
+| TikTok | Não participa da rotina automática | Até 7 dias, limitado pela assinatura quando houver |
+
+Esses números são decisões conservadoras do Clipzone, não garantias de duração
+da CDN. O YouTube exige atualização ou exclusão de dados armazenados conforme
+[III.E.4 de suas políticas](https://developers.google.com/youtube/terms/developer-policies#e.-handling-youtube-data-and-content).
+A [Twitch limita cópias e exige atualização dos dados](https://legal.twitch.com/en/legal/developer-agreement/);
+a janela de 24 horas evita ampliar a retenção de miniaturas sem autorização.
+Esta correção de exibição não certifica toda a política de retenção do banco.
+
+A leitura reconhece a janela legada exata de sete dias do YouTube sem assinatura,
+calculando o limite a partir da data original; não inventa nova consulta nem
+reescreve registros. Para Twitch, aplica o limite atual também às miniaturas
+legadas. Prazos explícitos menores e x-expires continuam prevalecendo; URLs
+assinadas vencidas não são recuperadas por tolerância. Campos, domínios, HTTPS,
+identidade, validação e alternativa por falha de carregamento permanecem ativos.
+
+Falhas transitórias da renovação preservam a imagem somente até seu limite;
+não atualizam a data de obtenção nem prolongam a janela. Ao atingir o limite ou
+falhar a imagem, o card usa a capa do jogo ou a ilustração de indisponibilidade.
+Não há garantia de que todas as capas continuem visíveis se o agendamento não
+executar, a fonte remover conteúdo ou o volume superar a capacidade da rotina.
+
+O pacote precisa atualizar API e frontend juntos: clientes antigos ainda
+recusam janelas acima de sete dias. Não inclui migração do banco ou mudança no
+cron; a ausência de disparos agendados permanece uma pendência independente.
