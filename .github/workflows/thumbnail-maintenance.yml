@@ -1,5 +1,5 @@
-# CANDIDATO LOCAL: publicação e execução única dependem de aprovação específica.
-# Somente manual; sem schedule, deploy ou instalação de dependências.
+# Renovação exclusiva de YouTube e Twitch; TikTok mantém o fallback existente.
+# Ativação ocorre somente após publicação aprovada deste pacote.
 name: Renovação limitada de miniaturas
 on:
   workflow_dispatch:
@@ -9,6 +9,8 @@ on:
         type: boolean
         required: true
         default: false
+  schedule:
+    - cron: '7,22,37,52 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -16,22 +18,24 @@ concurrency:
   cancel-in-progress: false
 jobs:
   renew:
-    if: ${{ inputs.confirm_single_run == true && github.repository == 'rafaelcpalhano/project-site-shorts' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.repository == 'rafaelcpalhano/project-site-shorts' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' && vars.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED == 'true' || github.event_name == 'workflow_dispatch' && inputs.confirm_single_run == true) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: bb1c38ea54dd6bb9d33d490ea765b4af113067f6
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Uma única execução, somente após ativação aprovada
+      - name: Renovar no máximo uma miniatura YouTube ou Twitch
         run: node scripts/run-thumbnail-maintenance.mjs --run-once
         env:
           CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'true'
+          CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED: ${{ vars.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED }}
+          CLIPZONE_THUMBNAILS_SCHEDULE_CRON: ${{ github.event.schedule }}
           CLIPZONE_THUMBNAILS_SERVICE_EMAIL: ${{ vars.CLIPZONE_THUMBNAILS_SERVICE_EMAIL }}
           TWITCH_CLIENT_ID: ${{ vars.TWITCH_CLIENT_ID }}
           CLIPZONE_THUMBNAILS_SERVICE_PRIVATE_KEY: ${{ secrets.CLIPZONE_THUMBNAILS_SERVICE_PRIVATE_KEY }}

@@ -46,12 +46,12 @@ test('agenda preparada requer opt-in separado, evento e cron exatos; manual cont
  assert.doesNotThrow(()=>validateThumbnailActionsContext(env,['--run-once']))
  for(const patch of [{CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED:undefined},{CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED:'false'},{CLIPZONE_THUMBNAILS_SCHEDULE_CRON:'* * * * *'},{GITHUB_EVENT_NAME:'push'},{GITHUB_REF:'refs/heads/other'}])assert.throws(()=>validateThumbnailActionsContext({...env,...patch},['--run-once']))
 })
-test('workflow de sonda é manual e sem chave Google; modelo automático continua desativado em docs',()=>{
+test('sonda continua manual; agenda de manutenção fica separada e modelo em docs desativado',()=>{
  const probe=readFileSync(new URL('../.github/workflows/thumbnail-provider-probe.yml',import.meta.url),'utf8')
  assert.doesNotMatch(probe,/^\s*(schedule|push|pull_request|pull_request_target):|SERVICE_PRIVATE_KEY|YOUTUBE_API_KEY|npm (ci|install)|wrangler|upload-artifact/m)
  assert.match(probe,/default: false/);assert.match(probe,/inputs.confirm_platform_probes == true/);assert.equal((probe.match(/secrets\./g)||[]).length,1)
  assert.match(probe,/ref: \$\{\{ github.sha \}\}/);assert.match(probe,/contents: read/)
  const schedule=readFileSync(new URL('../docs/miniaturas-automaticas.example.yml',import.meta.url),'utf8'),active=readFileSync(new URL('../.github/workflows/thumbnail-maintenance.yml',import.meta.url),'utf8')
  assert.match(schedule,/if: \$\{\{ false &&/);assert.match(schedule,/CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'false'/);assert.match(schedule,/CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED: 'false'/)
- assert.match(schedule,/7,22,37,52 \* \* \* \*/);assert.doesNotMatch(active,/^\s*schedule:/m)
+ assert.match(schedule,/7,22,37,52 \* \* \* \*/);assert.match(active,/^\s*schedule:/m);assert.match(active,/cron: '7,22,37,52 \* \* \* \*'/)
 })

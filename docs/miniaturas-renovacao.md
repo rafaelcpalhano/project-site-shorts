@@ -441,3 +441,48 @@ uma segunda amostra legítima sob autorização específica, preservando a capa 
 jogo como fallback. Ampliar a validade ou relaxar domínios não resolve um campo
 ausente. O diagnóstico foi concluído; a obtenção de miniaturas TikTok permanece
 pendente, sem alteração das validações de publicação de vídeos.
+
+### Rotina exclusiva YouTube/Twitch — pacote local de 14/12/2026
+
+O proprietário aprovou renovar automaticamente YouTube e Twitch, mantendo a
+postagem sem login e a capa do jogo como alternativa quando a miniatura TikTok
+não estiver disponível. O executor Node ignora candidatos TikTok antes de
+consultar provedores ou modificar miniaturas. Não remove miniaturas TikTok
+persistidas: elas continuam sujeitas à validade normal na leitura pública.
+O cursor avança também em páginas compostas apenas por TikToks. O fluxo de
+publicação e a composição do Worker não mudam.
+
+O pacote usa o workflow existente, com agenda UTC nos minutos 7, 22, 37 e 52.
+Cada execução examina até cinco candidatos e tenta renovar no máximo uma
+miniatura elegível; não atualiza todos os vídeos a cada quinze minutos. Mantém
+o intervalo durável de quinze minutos, teto de 96 admissões/dia UTC, backoff de
+seis horas por vídeo indisponível, lease, orçamento de até 24 chamadas externas
+com reserva de limpeza e prazo total do executor. Imagens ainda válidas são
+preservadas quando o provedor falha. Só a miniatura de vídeos YouTube/Twitch e
+o estado auxiliar da manutenção podem ser gravados por esse fluxo.
+
+A variável de repositório `CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED` deve ser
+exatamente `true` para admitir eventos agendados. Ausência, `false` ou outro
+valor mantém a agenda sem execução do job. O manual continua exigindo sua
+confirmação explícita. O CLI também verifica evento, repositório, branch main,
+caminho do workflow, opt-in e cron exato. Checkout usa o SHA do evento; ações
+permanecem fixadas por SHA, com token contents:read, sem instalação de pacotes,
+deploy, upload de artefato ou permissões adicionais. Reutiliza as três chaves
+já cadastradas somente na etapa do executor; não abre arquivos locais de chave.
+
+Preparação local não significa ativação. Antes do envio, revisar o pacote;
+após publicação autorizada, confirmar o CI e os planos/quotas, e só então
+habilitar a variável. Para interromper futuras execuções agendadas, definir a
+variável como `false`; uma execução já iniciada pode terminar dentro de seus
+limites. Isso não restaura ou apaga dados já atualizados. O Worker permanece
+sem cron, com ranking/jobs gerais desligados.
+
+O runner padrão de repositório público é gratuito conforme a
+[documentação de cobrança do GitHub](https://docs.github.com/en/actions/concepts/billing-and-usage).
+A cadência não é garantida: o GitHub pode atrasar ou descartar eventos, e
+repositórios públicos podem ter agendas desativadas após 60 dias sem atividade,
+conforme a [documentação de eventos](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+Não foi criado mecanismo de atividade artificial. Leituras/gravações no
+Firestore e consultas de APIs continuam consumindo as franquias existentes;
+a estimativa anterior não equivale à cobrança medida. Muitos vídeos ou falhas
+podem alongar o ciclo. A rotina não garante capa original TikTok.

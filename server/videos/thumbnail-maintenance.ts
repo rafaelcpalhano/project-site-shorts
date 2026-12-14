@@ -17,7 +17,7 @@ function readState(value:RecordData|null):State|null{
 /** Dedicated, opt-in schedule composition. One provider verification at most.
  * No public HTTP route, no ranking/retention, no image fetching or downloaded media.
  */
-export async function runThumbnailMaintenance(options:{store:AtomicStore;verify:SubmissionDependencies['verify'];now:()=>Date}){
+export async function runThumbnailMaintenance(options:{store:AtomicStore;verify:SubmissionDependencies['verify'];now:()=>Date;platforms?:readonly ('YouTube'|'Twitch')[]}){
  const {store,verify,now}=options,limits=thumbnailMaintenanceLimits
  if(!store.scanThumbnailCandidates)throw Error('thumbnail-maintenance-unavailable')
  const started=now();if(!date(started))throw Error('thumbnail-maintenance-invalid-clock')
@@ -42,7 +42,8 @@ export async function runThumbnailMaintenance(options:{store:AtomicStore;verify:
  for(let index=0;index<rows.length;index++){
   const row=rows[index],data=row.data,point=now()
   if(!date(point)||point<started||point.getTime()-started.getTime()>=limits.leaseMs)throw Error('thumbnail-maintenance-expired')
-  if(data.moderationStatus!=='published'||cooldowns.some(item=>item.id===row.id&&item.until>point)||data.platform==='TikTok'&&tiktokRetryAt>point||!thumbnailNeedsRenewal(data,point))continue
+  // Node automation restricts sources before provider calls or thumbnail writes.
+  if((options.platforms&&!options.platforms.includes(data.platform as 'YouTube'|'Twitch'))||data.moderationStatus!=='published'||cooldowns.some(item=>item.id===row.id&&item.until>point)||data.platform==='TikTok'&&tiktokRetryAt>point||!thumbnailNeedsRenewal(data,point))continue
   after=index<rows.length-1||rows.length===limits.scanLimit?row.id:null
   let evidence:VideoEvidence|undefined
   const result=await refreshThumbnails({store:{...store,scanShorts:async()=>[row]},now,apply:true,renewEarly:true,canCommit:()=>now().getTime()<claim.leaseUntil.getTime(),transact:async work=>{

@@ -60,12 +60,13 @@ test('configuração incompleta é rejeitada sem I/O ou detalhe secreto',()=>{
  assert.equal(io,0)
 })
 
-test('Node renova as três fontes, preserva dados e usa somente controle dedicado',async()=>{
+test('Node renova YouTube e Twitch e preserva TikTok sem consultar a fonte',async()=>{
  const d=fixture(),before=structuredClone(d.f.docs)
- for(const [path,old]of before){const result=await d.run();assert.equal(result.status,'complete');assert.equal(result.refreshed,1);assert.equal(result.attempted,1);assert.ok(result.examined<=5);assert.ok(result.outbound<=24)
+ for(const [path,old]of [...before].filter(([,row])=>row.platform!=='TikTok')){const result=await d.run();assert.equal(result.status,'complete');assert.equal(result.refreshed,1);assert.equal(result.attempted,1);assert.ok(result.examined<=5);assert.ok(result.outbound<=24)
   const {thumbnail,...rest}=d.f.docs.get(path);assert.deepEqual(rest,old);assert.ok(readThumbnail(thumbnail,old.platform,old.platform+':'+old.platformVideoId,d.now().getTime()));d.advance()
  }
- assert.deepEqual(d.counts,{oauth:1,youtube:1,twitchToken:1,twitch:1,tiktok:1})
+ assert.deepEqual(d.f.docs.get('shorts/s002'),before.get('shorts/s002'));assert.equal((await d.run()).attempted,0)
+ assert.deepEqual(d.counts,{oauth:1,youtube:1,twitchToken:1,twitch:1,tiktok:0})
  assert.deepEqual([...d.f.docs.keys()].sort(),['maintenanceState/thumbnails',...before.keys()].sort())
 })
 
@@ -80,11 +81,12 @@ test('falha de autenticação é redigida e não modifica os vídeos',async()=>{
  assert.deepEqual(result,{task:'thumbnails',status:'deferred',reason:'service-unavailable',outbound:1});assert.deepEqual(d.f.docs,before);assert.equal(d.counts.youtube,0)
 })
 
-test('TikTok429 mantém espera de duas horas e evita consulta repetida',async()=>{
- const d=fixture([rows[2]],'tiktok429'),before=structuredClone(d.f.docs.get('shorts/s000'))
- const first=await d.run();assert.equal(first.unavailable,1);assert.equal(first.refreshed,0);assert.deepEqual(d.f.docs.get('shorts/s000'),before)
- assert.equal(d.f.docs.get('maintenanceState/thumbnails').tiktokRetryAt.getTime(),initial+7200000)
- d.advance();assert.equal((await d.run()).attempted,0);assert.equal(d.counts.tiktok,1)
+test('páginas só de TikTok avançam o cursor sem consultas ou alterações de vídeos',async()=>{
+ const tik={...rows[2],thumbnail:{url:'https://p16-sign-va.tiktokcdn.com/fixture.jpeg',obtainedAt:new Date(0),expiresAt:new Date(1)}}
+ const d=fixture([...Array.from({length:6},()=>structuredClone(tik)),rows[0]]),before=structuredClone(d.f.docs)
+ const first=await d.run();assert.equal(first.examined,5);assert.equal(first.attempted,0);assert.equal(d.f.docs.get('maintenanceState/thumbnails').after,'s004')
+ d.advance();const second=await d.run();assert.equal(second.refreshed,1);assert.equal(d.counts.youtube,1);assert.equal(d.counts.tiktok,0)
+ for(const [path,old]of before)if(old.platform==='TikTok')assert.deepEqual(d.f.docs.get(path),old)
 })
 
 test('teto diário persistente continua bloqueando após o intervalo de quinze minutos',async()=>{
@@ -103,16 +105,19 @@ test('modelo permanece fora dos workflows, sem schedule, desativado e sem instal
  assert.match(text,/timeout-minutes: 5/);assert.match(text,/runs-on: ubuntu-24\.04/)
 })
 
- test('workflow aprovado exige confirmação manual, código fixado e credenciais apenas no executor',()=>{
+ test('workflow permite somente agenda exata ou manual confirmado e credenciais no executor',()=>{
  const text=readFileSync(new URL('../.github/workflows/thumbnail-maintenance.yml',import.meta.url),'utf8')
  assert.match(text,/workflow_dispatch:/);assert.match(text,/confirm_single_run:/);assert.match(text,/default: false/)
  assert.match(text,/inputs\.confirm_single_run == true/);assert.match(text,/github\.repository == 'rafaelcpalhano\/project-site-shorts'/)
  assert.match(text,/github\.ref == 'refs\/heads\/main'/);assert.match(text,/github\.event_name == 'workflow_dispatch'/)
- assert.match(text,/ref: bb1c38ea54dd6bb9d33d490ea765b4af113067f6/)
+ assert.match(text,/ref: \$\{\{ github\.sha \}\}/)
  assert.match(text,/CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'true'/)
  assert.match(text,/TWITCH_CLIENT_ID: \$\{\{ vars\.TWITCH_CLIENT_ID \}\}/)
  assert.match(text,/contents: read/);assert.match(text,/cancel-in-progress: false/);assert.match(text,/persist-credentials: false/)
- assert.doesNotMatch(text,/^\s*(schedule|push|pull_request|pull_request_target):/m)
+ assert.match(text,/cron: '7,22,37,52 \* \* \* \*'/);assert.match(text,/CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED: \$\{\{ vars\.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED \}\}/)
+ assert.match(text,/CLIPZONE_THUMBNAILS_SCHEDULE_CRON: \$\{\{ github\.event\.schedule \}\}/)
+ assert.match(text,/github\.event_name == 'schedule' && vars\.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED == 'true' \|\| github\.event_name == 'workflow_dispatch' && inputs\.confirm_single_run == true/)
+ assert.doesNotMatch(text,/^\s*(push|pull_request|pull_request_target):/m)
  assert.doesNotMatch(text,/npm (?:ci|install)|wrangler|upload-artifact|id-token:|write-all|secrets: inherit/)
  const refs=[...text.matchAll(/uses: ([^\s]+)@([a-f0-9]+)/g)];assert.equal(refs.length,2);for(const ref of refs)assert.equal(ref[2].length,40)
  assert.equal((text.match(/secrets\./g)||[]).length,3)
