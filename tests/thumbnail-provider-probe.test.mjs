@@ -42,9 +42,9 @@ test('sonda rejeita contexto não autorizado e configuração incompleta antes d
  let io=0;assert.throws(()=>createProviderProbe({...config,twitchClientSecret:''},{now,fetcher:async()=>{io++}}));assert.equal(io,0)
 })
 test('agenda preparada requer opt-in separado, evento e cron exatos; manual continua compatível',()=>{
- const env={GITHUB_ACTIONS:'true',CI:'true',GITHUB_EVENT_NAME:'schedule',GITHUB_REPOSITORY:'rafaelcpalhano/project-site-shorts',GITHUB_REF:'refs/heads/main',GITHUB_WORKFLOW_REF:'rafaelcpalhano/project-site-shorts/.github/workflows/thumbnail-maintenance.yml@refs/heads/main',CLIPZONE_THUMBNAILS_ACTIONS_ENABLED:'true',CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED:'true',CLIPZONE_THUMBNAILS_SCHEDULE_CRON:'7,22,37,52 * * * *'}
+ const env={GITHUB_ACTIONS:'true',CI:'true',GITHUB_EVENT_NAME:'schedule',GITHUB_REPOSITORY:'rafaelcpalhano/project-site-shorts',GITHUB_REF:'refs/heads/main',GITHUB_WORKFLOW_REF:'rafaelcpalhano/project-site-shorts/.github/workflows/thumbnail-maintenance.yml@refs/heads/main',CLIPZONE_THUMBNAILS_ACTIONS_ENABLED:'true',CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED:'true',CLIPZONE_THUMBNAILS_SCHEDULE_CRON:'8,23,38,53 * * * *'}
  assert.doesNotThrow(()=>validateThumbnailActionsContext(env,['--run-once']))
- for(const patch of [{CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED:undefined},{CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED:'false'},{CLIPZONE_THUMBNAILS_SCHEDULE_CRON:'* * * * *'},{GITHUB_EVENT_NAME:'push'},{GITHUB_REF:'refs/heads/other'}])assert.throws(()=>validateThumbnailActionsContext({...env,...patch},['--run-once']))
+ for(const patch of [{CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED:undefined},{CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED:'false'},{CLIPZONE_THUMBNAILS_SCHEDULE_CRON:'7,22,37,52 * * * *'},{CLIPZONE_THUMBNAILS_SCHEDULE_CRON:'* * * * *'},{GITHUB_EVENT_NAME:'push'},{GITHUB_REF:'refs/heads/other'}])assert.throws(()=>validateThumbnailActionsContext({...env,...patch},['--run-once']))
 })
 test('sonda continua manual; agenda de manutenção fica separada e modelo em docs desativado',()=>{
  const probe=readFileSync(new URL('../.github/workflows/thumbnail-provider-probe.yml',import.meta.url),'utf8')
@@ -53,5 +53,5 @@ test('sonda continua manual; agenda de manutenção fica separada e modelo em do
  assert.match(probe,/ref: \$\{\{ github.sha \}\}/);assert.match(probe,/contents: read/)
  const schedule=readFileSync(new URL('../docs/miniaturas-automaticas.example.yml',import.meta.url),'utf8'),active=readFileSync(new URL('../.github/workflows/thumbnail-maintenance.yml',import.meta.url),'utf8')
  assert.match(schedule,/if: \$\{\{ false &&/);assert.match(schedule,/CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'false'/);assert.match(schedule,/CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED: 'false'/)
- assert.match(schedule,/7,22,37,52 \* \* \* \*/);assert.match(active,/^\s*schedule:/m);assert.match(active,/cron: '7,22,37,52 \* \* \* \*'/)
+ assert.match(schedule,/7,22,37,52 \* \* \* \*/);assert.match(active,/^\s*schedule:/m);assert.match(active,/cron: '8,23,38,53 \* \* \* \*'/)
 })

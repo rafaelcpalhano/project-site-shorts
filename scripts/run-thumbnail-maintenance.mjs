@@ -5,7 +5,7 @@ import {createNodeThumbnailMaintenance} from '../server/runtime/node-thumbnail-m
 // These guards prevent accidental execution; the cloud credential remains the authority.
 export function validateThumbnailActionsContext(env,args){
  const manual=env.GITHUB_EVENT_NAME==='workflow_dispatch'
- const scheduled=env.GITHUB_EVENT_NAME==='schedule'&&env.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED==='true'&&env.CLIPZONE_THUMBNAILS_SCHEDULE_CRON==='7,22,37,52 * * * *'
+ const scheduled=env.GITHUB_EVENT_NAME==='schedule'&&env.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED==='true'&&env.CLIPZONE_THUMBNAILS_SCHEDULE_CRON==='8,23,38,53 * * * *'
  if(args.length!==1||args[0]!=='--run-once'||env.CLIPZONE_THUMBNAILS_ACTIONS_ENABLED!=='true'||
   env.GITHUB_ACTIONS!=='true'||env.CI!=='true'||!(manual||scheduled)||
   env.GITHUB_REPOSITORY!=='rafaelcpalhano/project-site-shorts'||env.GITHUB_REF!=='refs/heads/main'||

@@ -114,7 +114,7 @@ test('modelo permanece fora dos workflows, sem schedule, desativado e sem instal
  assert.match(text,/CLIPZONE_THUMBNAILS_ACTIONS_ENABLED: 'true'/)
  assert.match(text,/TWITCH_CLIENT_ID: \$\{\{ vars\.TWITCH_CLIENT_ID \}\}/)
  assert.match(text,/contents: read/);assert.match(text,/cancel-in-progress: false/);assert.match(text,/persist-credentials: false/)
- assert.match(text,/cron: '7,22,37,52 \* \* \* \*'/);assert.match(text,/CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED: \$\{\{ vars\.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED \}\}/)
+ assert.match(text,/cron: '8,23,38,53 \* \* \* \*'/);assert.match(text,/CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED: \$\{\{ vars\.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED \}\}/)
  assert.match(text,/CLIPZONE_THUMBNAILS_SCHEDULE_CRON: \$\{\{ github\.event\.schedule \}\}/)
  assert.match(text,/github\.event_name == 'schedule' && vars\.CLIPZONE_THUMBNAILS_SCHEDULE_ENABLED == 'true' \|\| github\.event_name == 'workflow_dispatch' && inputs\.confirm_single_run == true/)
  assert.doesNotMatch(text,/^\s*(push|pull_request|pull_request_target):/m)
